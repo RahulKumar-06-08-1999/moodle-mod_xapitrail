@@ -16,11 +16,15 @@ out.mkdir(exist_ok=True)
 def login(browser, name):
     page = browser.new_page(viewport={"width": 1280, "height": 900})
     page.set_default_timeout(12000)
-    page.goto(root + "/login/index.php")
+    page.goto(view)
     page.locator("#username").fill(name)
     page.locator("#password").fill(os.environ["TRAIL_PASSWORD"])
     page.locator("#loginbtn").click()
-    page.goto(view)
+    try:
+        page.wait_for_url(view, timeout=45000)
+    except Exception:
+        print("Login page:", page.locator("body").inner_text()[:1500])
+        raise
     return page
 
 with sync_playwright() as chromium:
