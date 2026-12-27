@@ -2,6 +2,8 @@
 
 xAPI Trail is a Moodle activity for workplace onboarding, refresher courses and other self-paced learning. Upload a single-activity Tin Can ZIP, let learners return to their saved place, and review outcomes in a course report. The included shift-handover exercise demonstrates the entire workflow. Tracking stays on the Moodle site. There is no account, subscription or external learning record store to configure.
 
+The beta is tested on Moodle 4.5 and 5.2 with PostgreSQL. Both test sites exercise the learner journey in Chromium, Moodle completion, course duplication, a trainer CSV export and privacy erasure.
+
 ## Install
 
 Download the plugin ZIP from the [releases page](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/releases). In **Site administration → Plugins → Install plugins**, upload the ZIP and follow Moodle’s installation steps. For a manual installation, place the plugin in `mod/xapitrail` under Moodle’s web root and visit **Site administration → Notifications**. In Moodle 5.1 and later the web root is the `public` directory. PHP needs the ZIP and DOM extensions. Enable slash arguments and configure the web server to forward PHP path information.
@@ -12,7 +14,7 @@ Download the plugin ZIP from the [releases page](https://github.com/RahulKumar-0
 2. Turn editing on in a course. Choose **Add an activity or resource → xAPI Trail**, name the activity and upload the package.
 3. To use its result in learning paths, enable Moodle completion tracking and select **Receive a completed or passed outcome from the package** under the activity’s automatic completion conditions.
 4. As a learner, select **Start learning**, choose a handover note and save a checkpoint. Return to the activity and reopen it. Your choice is restored. Submit the note that names an owner and deadline.
-5. As a trainer, open **Learner progress**. The report shows active enrolled viewers, including those who have yet to start, their outcome, latest scaled score and last activity. Group selection applies to the screen and CSV download.
+5. As a trainer, open **Learner progress**. The report shows active enrolled participants included in Moodle completion reports, including those who have yet to start, their outcome, latest scaled score and last activity. Group selection applies to the screen and CSV download.
 
 ## Package support
 

@@ -46,6 +46,7 @@ with sync_playwright() as chromium:
         trainer.get_by_role("link", name="Learner progress").click()
         expect(trainer.get_by_role("row").filter(has_text="Alex Morgan")).to_contain_text("Passed")
         expect(trainer.get_by_role("row").filter(has_text="Casey Park")).to_contain_text("Not started")
+        expect(trainer.get_by_role("row").filter(has_text="Taylor Fox")).to_have_count(0)
         trainer.screenshot(path=out / "trainer-report.png")
         with trainer.expect_download() as event:
             trainer.get_by_role("button", name="Download CSV").click()

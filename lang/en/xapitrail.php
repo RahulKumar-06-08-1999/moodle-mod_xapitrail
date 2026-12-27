@@ -13,7 +13,6 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['busy'] = 'Another request is updating this learner’s progress. Please try again.';
 $string['completed'] = 'Completed';
-$string['completiondetail'] = 'Complete or pass the package';
 $string['completionresult'] = 'Receive a completed or passed outcome from the package';
 $string['downloadcsv'] = 'Download CSV';
 $string['immutable'] = 'This activity keeps its original package and learner history. Add a new activity to publish a revised package.';
@@ -51,7 +50,6 @@ $string['privacy:metadata:xapitrail_attempt'] = 'A learner’s registration, out
 $string['privacy:metadata:xapitrail_receipt'] = 'Statement identifiers and content digests used to recognise delivery retries.';
 $string['privacy:metadata:xapitrail_state'] = 'Content-defined resume data for the learner’s registration.';
 $string['report'] = 'Learner progress';
-$string['resetprogress'] = 'Delete xAPI Trail learner progress';
 $string['resume'] = 'Open learning again';
 $string['score'] = 'Scaled score (%)';
 $string['xapitrail:addinstance'] = 'Add an xAPI Trail activity and publish active course content';

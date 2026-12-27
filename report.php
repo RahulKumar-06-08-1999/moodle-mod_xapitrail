@@ -27,7 +27,7 @@ $group = groups_get_activity_group($cm, true) ?: 0;
 $restricted = groups_get_activity_groupmode($cm) == SEPARATEGROUPS &&
     !has_capability('moodle/site:accessallgroups', $context);
 $allowed = groups_get_activity_allowed_groups($cm);
-[$enrolled, $params] = get_enrolled_sql($context, 'mod/xapitrail:view', $group, true);
+[$enrolled, $params] = get_enrolled_sql($context, 'moodle/course:isincompletionreports', $group, true);
 $names = \core_user\fields::for_name()->get_sql('u')->selects;
 $from = " FROM {user} u JOIN ($enrolled) e ON e.id = u.id
      LEFT JOIN {xapitrail_attempt} a ON a.userid = u.id AND a.trailid = :trail";

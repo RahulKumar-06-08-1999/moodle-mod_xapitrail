@@ -26,9 +26,6 @@ $event->trigger();
 (new completion_info($course))->set_module_viewed($cm);
 $attempt = $DB->get_record('xapitrail_attempt', ['trailid' => $trail->id, 'userid' => $USER->id]);
 echo $OUTPUT->header();
-if (trim(strip_tags($trail->intro ?? '')) !== '' || str_contains($trail->intro ?? '', '<')) {
-    echo $OUTPUT->box(format_module_intro('xapitrail', $trail, $id), 'generalbox');
-}
 if ($attempt) {
     echo html_writer::tag('p', get_string('yourstatus', 'xapitrail', \mod_xapitrail\local\progress::status($attempt)));
     if ($attempt->score !== null) {
