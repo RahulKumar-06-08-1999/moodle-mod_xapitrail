@@ -17,7 +17,7 @@ def login(browser, name):
     page = browser.new_page(viewport={"width": 1280, "height": 900})
     page.set_default_timeout(12000)
     page.goto(root + "/login/index.php")
-    token = page.locator('input[name="logintoken"]').input_value()
+    token = page.locator('form:has(#password) input[name="logintoken"]').input_value()
     reply = page.request.post(root + "/login/index.php", form={
         "username": name, "password": os.environ["TRAIL_PASSWORD"], "logintoken": token,
     })
