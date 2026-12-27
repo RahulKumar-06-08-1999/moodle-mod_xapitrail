@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tincan xmlns="http://projecttincan.com/tincan.xsd">
+  <activities><activity id="urn:xapi-trail:example:handover" type="http://adlnet.gov/expapi/activities/lesson">
+    <name lang="en">Shift handover</name>
+    <description lang="en">Practise writing a useful handover for the next shift.</description>
+    <launch lang="en">index.html</launch>
+  </activity></activities>
+</tincan>

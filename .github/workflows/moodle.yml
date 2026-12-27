@@ -1,0 +1,65 @@
+name: Moodle install and learner journey
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: [MOODLE_405_STABLE, MOODLE_502_STABLE]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: moodle
+          POSTGRES_PASSWORD: localci
+          POSTGRES_DB: moodle
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: plugin
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: moodle/moodle
+          ref: ${{ matrix.branch }}
+          path: moodle
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pgsql, dom, gd, intl, mbstring, soap, sodium, zip, exif, bcmath
+          ini-values: max_input_vars=5000, memory_limit=512M
+          coverage: none
+      - name: Install Moodle and the packaged module
+        run: |
+          set -eu
+          root="$PWD/moodle"
+          if [ -d "$root/public/mod" ]; then webroot="$root/public"; else webroot="$root"; fi
+          echo "TRAIL_WEBROOT=$webroot" >> "$GITHUB_ENV"
+          pass="Aa1!$(openssl rand -hex 16)"
+          echo "::add-mask::$pass"
+          echo "TRAIL_PASSWORD=$pass" >> "$GITHUB_ENV"
+          cd plugin && git archive --prefix=xapitrail/ --format=zip HEAD -o "$RUNNER_TEMP/xapitrail.zip" && cd ..
+          unzip -q "$RUNNER_TEMP/xapitrail.zip" -d "$webroot/mod"
+          cd moodle
+          composer install --no-dev --prefer-dist --no-interaction
+          php admin/cli/install.php --non-interactive --agree-license --wwwroot=http://127.0.0.1:8000 --dataroot="$RUNNER_TEMP/traildata" --dbtype=pgsql --dbhost=127.0.0.1 --dbname=moodle --dbuser=moodle --dbpass=localci --fullname="Practice LMS" --shortname="Practice" --adminuser=admin --adminpass="$pass" --adminemail=admin@example.invalid
+      - name: Exercise registration, resume, reporting and CSV in Chromium
+        run: |
+          set -eu
+          php plugin/.github/ci/seed.php > "$RUNNER_TEMP/activity-id"
+          pip install --quiet playwright
+          php -S 127.0.0.1:8000 -t "$TRAIL_WEBROOT" > "$RUNNER_TEMP/web.log" 2>&1 &
+          python plugin/.github/ci/journey.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ matrix.branch }}
+          path: screenshots/*.png
+          if-no-files-found: ignore

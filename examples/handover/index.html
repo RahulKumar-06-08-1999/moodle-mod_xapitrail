@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Shift handover</title>
+<style>
+* { box-sizing: border-box } body { margin: 0; color: #153631; background: #eff4ef; font: 1.08rem/1.6 system-ui,sans-serif }
+main { margin: 7vh auto; max-width: 42rem; background: #fff; padding: clamp(1.4rem, 5vw, 3.5rem); border-top: .45rem solid #08755c }
+h1 { font: bold clamp(2.1rem, 6vw, 3.3rem)/1.05 Georgia,serif; margin: .2em 0 .5em } legend { font-weight: 650 }
+fieldset { margin: 1.5em 0; padding: 0; border: 0 } label { display: block; padding: .45rem 0 }
+button { font: inherit; border: 1px solid #175e4c; color: #175e4c; background: white; padding: .55em .9em; margin: .2rem; cursor: pointer }
+button[type=submit] { background: #175e4c; color: white } :focus-visible { outline: 3px solid #b46b08; outline-offset: 3px }
+#status { min-height: 1.6em }
+</style>
+</head>
+<body><main><h1>Shift handover</h1><p>A delivery is waiting for a supervisor’s sign-off. Your shift ends in ten minutes. What should the next shift know?</p>
+<form><fieldset><legend>Choose the clearest handover note.</legend>
+<label><input type="radio" name="answer" value="short" required> Delivery still pending. Check later.</label>
+<label><input type="radio" name="answer" value="specific"> Delivery 42 awaits sign-off. Sam will call the supervisor by 15:00.</label>
+</fieldset><button type="button" id="save">Save checkpoint</button><button type="submit">Submit handover</button></form>
+<p id="status" role="status" aria-live="polite"></p>
+<a id="return" hidden>Return to activity</a></main><script src="lesson.js"></script></body></html>
