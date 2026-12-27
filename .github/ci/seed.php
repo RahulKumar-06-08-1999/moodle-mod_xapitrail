@@ -33,6 +33,10 @@ foreach ([['learner', 'Alex', 'Morgan', 'student'], ['newstarter', 'Casey', 'Par
     $user = user_create_user((object) ['username' => $username, 'firstname' => $first, 'lastname' => $last,
         'email' => $username . '@example.invalid', 'confirmed' => 1, 'auth' => 'manual',
         'mnethostid' => $CFG->mnet_localhost_id, 'password' => getenv('TRAIL_PASSWORD')]);
+    $created = $DB->get_record('user', ['id' => $user], '*', MUST_EXIST);
+    if (!validate_internal_user_password($created, getenv('TRAIL_PASSWORD'))) {
+        throw new RuntimeException('The disposable Moodle fixture did not save the intended password.');
+    }
     $enrol->enrol_user($manual, $user, $DB->get_field('role', 'id', ['shortname' => $role]));
 }
 $sample = make_request_directory() . '/handover.zip';

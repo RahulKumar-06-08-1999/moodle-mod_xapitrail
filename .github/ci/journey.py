@@ -16,15 +16,15 @@ out.mkdir(exist_ok=True)
 def login(browser, name):
     page = browser.new_page(viewport={"width": 1280, "height": 900})
     page.set_default_timeout(12000)
+    page.goto(root + "/login/index.php")
+    token = page.locator('input[name="logintoken"]').input_value()
+    reply = page.request.post(root + "/login/index.php", form={
+        "username": name, "password": os.environ["TRAIL_PASSWORD"], "logintoken": token,
+    })
+    assert reply.ok, f"Moodle login returned HTTP {reply.status}"
     page.goto(view)
-    page.locator("#username").fill(name)
-    page.locator("#password").fill(os.environ["TRAIL_PASSWORD"])
-    page.locator("#loginbtn").click()
-    try:
-        page.wait_for_url(view, timeout=45000)
-    except Exception:
-        print("Login page:", page.locator("body").inner_text()[:1500])
-        raise
+    if "/login/" in page.url:
+        raise RuntimeError("Normal Moodle sign-in did not establish a session for " + name)
     return page
 
 with sync_playwright() as chromium:

@@ -53,10 +53,13 @@ jobs:
       - name: Exercise registration, resume, reporting and CSV in Chromium
         run: |
           set -eu
-          php plugin/.github/ci/seed.php > "$RUNNER_TEMP/activity-id"
+          php plugin/.github/ci/seed.php > "$RUNNER_TEMP/activity-id" || { cat "$RUNNER_TEMP/activity-id"; exit 1; }
           pip install --quiet playwright
           php -S 127.0.0.1:8000 -t "$TRAIL_WEBROOT" > "$RUNNER_TEMP/web.log" 2>&1 &
-          python plugin/.github/ci/journey.py
+          python plugin/.github/ci/journey.py || {
+            PGPASSWORD=localci psql -h 127.0.0.1 -U moodle -d moodle -Atc "SELECT other FROM mdl_logstore_standard_log WHERE eventname LIKE '%user_login_failed' ORDER BY id DESC LIMIT 4"
+            exit 1
+          }
           php plugin/.github/ci/verify.php
       - uses: actions/upload-artifact@v4
         if: always()
