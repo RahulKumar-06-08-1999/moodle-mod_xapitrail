@@ -16,7 +16,7 @@ function xapitrail_supports($feature) {
     return match ($feature) {
         FEATURE_MOD_INTRO, FEATURE_BACKUP_MOODLE2, FEATURE_COMPLETION_TRACKS_VIEWS,
             FEATURE_COMPLETION_HAS_RULES, FEATURE_GROUPS, FEATURE_SHOW_DESCRIPTION => true,
-        FEATURE_MOD_PURPOSE => MOD_PURPOSE_ACTIVITY,
+        FEATURE_MOD_PURPOSE => MOD_PURPOSE_INTERACTIVECONTENT,
         default => null,
     };
 }
