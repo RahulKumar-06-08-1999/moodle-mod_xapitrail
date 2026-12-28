@@ -2,7 +2,7 @@
 
 xAPI Trail is a Moodle activity for workplace onboarding, refresher courses and other self-paced learning. Upload a single-activity Tin Can ZIP, let learners return to their saved place, and review outcomes in a course report. The included shift-handover exercise demonstrates the entire workflow. Tracking stays on the Moodle site. There is no account, subscription or external learning record store to configure.
 
-The [public acceptance workflow](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/actions/workflows/moodle.yml) installs the release package into disposable Moodle sites and tests the included course in Chromium. Its matrix covers Moodle 4.5 and 5.2 on PostgreSQL, an upgrade from 0.1.0-beta.2, and Moodle 5.2 on MySQL 8.4.
+The [public acceptance workflow](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/actions/workflows/moodle.yml) installs the release package into disposable Moodle sites and tests the included course in Chromium. Its matrix covers Moodle 4.5 and 5.2 on PostgreSQL, upgrades from earlier preview builds, and Moodle 5.2 on MySQL 8.4.
 
 ## Install
 

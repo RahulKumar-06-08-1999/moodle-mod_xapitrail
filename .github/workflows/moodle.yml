@@ -16,6 +16,11 @@ jobs:
           - branch: MOODLE_405_STABLE
             install: upgrade
             database: pgsql
+            baseline: 2ccd7f56be108768db976f4f23f3fd9c49cc83ca
+          - branch: MOODLE_502_STABLE
+            install: upgrade
+            database: pgsql
+            baseline: 3ef88be3c5b2c5bcd232f65035629997d9801a0c
           - branch: MOODLE_502_STABLE
             install: fresh
             database: mysqli
@@ -41,6 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: plugin
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -67,8 +73,7 @@ jobs:
           unzip -p "$RUNNER_TEMP/xapitrail.zip" xapitrail/db/upgrade.php | php -l
           unzip -Z1 "$RUNNER_TEMP/xapitrail.zip" | grep -Fx 'xapitrail/db/upgrade.php'
           if [ "${{ matrix.install }}" = upgrade ]; then
-            curl -fsSL 'https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/releases/download/v0.1.0-beta.2/xapitrail-0.1.0-beta.2.zip' -o "$RUNNER_TEMP/previous.zip"
-            echo "ce24f61a7c43eee95e3c605513dfcfdda1951096febdad6b88e4e7e66acf94ae  $RUNNER_TEMP/previous.zip" | sha256sum -c -
+            git -C plugin archive --format=zip --prefix=xapitrail/ "${{ matrix.baseline }}" -o "$RUNNER_TEMP/previous.zip"
             unzip -q "$RUNNER_TEMP/previous.zip" -d "$webroot/mod"
           else
             unzip -q "$RUNNER_TEMP/xapitrail.zip" -d "$webroot/mod"

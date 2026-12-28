@@ -28,5 +28,10 @@ function xmldb_xapitrail_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026122801, 'xapitrail');
     }
 
+    if ($oldversion < 2026122802) {
+        // The renamed public beta keeps the same schema and learner records.
+        upgrade_mod_savepoint(true, 2026122802, 'xapitrail');
+    }
+
     return true;
 }
