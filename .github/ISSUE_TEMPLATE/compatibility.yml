@@ -1,0 +1,41 @@
+name: Package compatibility report
+description: Share a reproducible result for a particular authoring tool and export.
+title: "[Compatibility] "
+body:
+  - type: input
+    id: publisher
+    attributes:
+      label: Authoring tool and exact version
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Moodle and xAPI Trail versions
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Export settings and completion rule
+      description: Include the package format, reporting trigger and scoring settings.
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Which steps worked?
+      description: Mark each step as passed, failed or untested. Describe the first failure.
+      value: |
+        Package check:
+        Launch:
+        Save and resume:
+        Activity completion:
+        Scaled score:
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Optional reproducible example
+      description: Link to a redistributable synthetic example or attach your own test summary. Keep real learner records, organisation content and sign-in details private.

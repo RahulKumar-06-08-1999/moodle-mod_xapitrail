@@ -57,4 +57,6 @@ if ($author) {
 if (has_capability('mod/xapitrail:viewreport', $context)) {
     echo html_writer::link(new moodle_url('/mod/xapitrail/report.php', ['id' => $id]), get_string('report', 'xapitrail'));
 }
+echo html_writer::tag('p', html_writer::link(new moodle_url('/mod/xapitrail/faq.php', ['course' => $course->id]),
+    get_string('guide', 'xapitrail')));
 echo $OUTPUT->footer();

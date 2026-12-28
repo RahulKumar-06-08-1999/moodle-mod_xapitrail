@@ -54,4 +54,6 @@ if ($error !== null) {
     echo html_writer::tag('p', get_string('checknext', 'xapitrail'));
 }
 $form->display();
+echo html_writer::tag('p', html_writer::link(new moodle_url('/mod/xapitrail/faq.php', ['course' => $course->id]),
+    get_string('guide', 'xapitrail')));
 echo $OUTPUT->footer();

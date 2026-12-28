@@ -33,6 +33,10 @@ with sync_playwright() as chromium:
     browser = chromium.chromium.launch(executable_path=shutil.which("google-chrome"), args=["--no-sandbox"])
     learner = login(browser, "learner")
     try:
+        learner.get_by_role("link", name="xAPI Trail help").click()
+        learner.get_by_text("I saved my work. Why is completion still pending?", exact=True).click()
+        expect(learner.get_by_text("A checkpoint stores resume data.", exact=False)).to_be_visible()
+        learner.goto(view)
         expect(learner.get_by_role("link", name="Learner progress")).to_have_count(0)
         learner.locator("summary").filter(has_text="What has Moodle recorded?").click()
         expect(learner.get_by_text("No launch has been recorded.", exact=False)).to_be_visible()
@@ -60,7 +64,10 @@ with sync_playwright() as chromium:
         assert str(summary["moodlebranch"]).isdigit()
         assert summary["signals"] == {"reason": "unopened", "acceptedstatements": 0, "storedstates": 0,
                                      "completed": False, "passed": False, "scorepercent": None}
-        trainer.get_by_role("link", name="Check a package").click()
+        trainer.goto(f"{root}/course/modedit.php?add=xapitrail&course={fixture['course']}&section=0")
+        checker = trainer.get_by_role("link", name="Check a package in a new tab")
+        expect(checker).to_be_visible()
+        trainer.goto(checker.get_attribute("href"))
         form = trainer.locator("form").filter(has=trainer.locator('input[name="package"]'))
         fields = form.locator("input[type=hidden]").evaluate_all("(nodes) => Object.fromEntries(nodes.map(n => [n.name, n.value]))")
         reply = trainer.request.post(trainer.url, form={**fields, "package": str(fixture["draft"]), "submitbutton": "Check"})
@@ -93,6 +100,11 @@ with sync_playwright() as chromium:
         tutor.get_by_role("link", name="Learner progress").click()
         expect(tutor.get_by_role("link", name="Alex Morgan")).to_be_visible()
         expect(tutor.get_by_role("link", name="Casey Park")).to_have_count(0)
+        with tutor.expect_download() as scoped:
+            tutor.get_by_role("button", name="Download CSV").click()
+        with open(scoped.value.path(), encoding="utf-8-sig") as file:
+            team_rows = list(csv.reader(file))
+        assert len(team_rows) == 2 and "Alex Morgan" in team_rows[1]
         tutor.goto(f"{root}/mod/xapitrail/report.php?id={cmid}&learnerid={fixture['other']}")
         expect(tutor.get_by_text("This participant is outside the selected report view.")).to_be_visible()
         expect(tutor.get_by_text("Casey Park")).to_have_count(0)

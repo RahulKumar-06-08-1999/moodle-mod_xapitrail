@@ -18,6 +18,8 @@ Download the plugin ZIP from the [releases page](https://github.com/RahulKumar-0
 
 ## Questions you can answer in Moodle
 
+Open **xAPI Trail help** from an activity or the package checker for an in-course guide covering eleven common questions.
+
 | Question | Where to look |
 | --- | --- |
 | Will Moodle accept this ZIP? | Open **Check a package** from the activity editor or an existing activity as a course author. See its manifest, launch file, activity identifier and expanded size. A format error explains what to change. Structural checks do not run the course. |
