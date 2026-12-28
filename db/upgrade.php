@@ -1,0 +1,27 @@
+<?php
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+/**
+ * Upgrade steps for xAPI Trail.
+ *
+ * @package    mod_xapitrail
+ * @copyright  2026 xAPI Trail contributors
+ * @license    https://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ */
+
+defined('MOODLE_INTERNAL') || die();
+
+/**
+ * Upgrade an existing installation from its stored version.
+ *
+ * @param int $oldversion Installed plugin version.
+ * @return bool Whether the upgrade completed.
+ */
+function xmldb_xapitrail_upgrade($oldversion) {
+    if ($oldversion < 2026122800) {
+        // Beta 2 introduces the upgrade callback and retains the beta 1 database schema.
+        upgrade_mod_savepoint(true, 2026122800, 'xapitrail');
+    }
+
+    return true;
+}

@@ -10,6 +10,10 @@ jobs:
       fail-fast: false
       matrix:
         branch: [MOODLE_405_STABLE, MOODLE_502_STABLE]
+        install: [fresh]
+        include:
+          - branch: MOODLE_405_STABLE
+            install: upgrade
     services:
       postgres:
         image: postgres:16
@@ -46,7 +50,15 @@ jobs:
           echo "::add-mask::$pass"
           echo "TRAIL_PASSWORD=$pass" >> "$GITHUB_ENV"
           cd plugin && git archive --prefix=xapitrail/ --format=zip HEAD -o "$RUNNER_TEMP/xapitrail.zip" && cd ..
-          unzip -q "$RUNNER_TEMP/xapitrail.zip" -d "$webroot/mod"
+          unzip -p "$RUNNER_TEMP/xapitrail.zip" xapitrail/db/upgrade.php | php -l
+          unzip -Z1 "$RUNNER_TEMP/xapitrail.zip" | grep -Fx 'xapitrail/db/upgrade.php'
+          if [ "${{ matrix.install }}" = upgrade ]; then
+            curl -fsSL 'https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/releases/download/v0.1.0-beta.1/xapitrail-0.1.0-beta.1.zip' -o "$RUNNER_TEMP/beta1.zip"
+            echo "928d772a82c2f5ed079996e55ae8b35b3f6cada3c1e8dff96df7d88dc8ea345c  $RUNNER_TEMP/beta1.zip" | sha256sum -c -
+            unzip -q "$RUNNER_TEMP/beta1.zip" -d "$webroot/mod"
+          else
+            unzip -q "$RUNNER_TEMP/xapitrail.zip" -d "$webroot/mod"
+          fi
           cd moodle
           composer install --no-dev --prefer-dist --no-interaction
           php admin/cli/install.php --non-interactive --agree-license --wwwroot=http://127.0.0.1:8000 --dataroot="$RUNNER_TEMP/traildata" --dbtype=pgsql --dbhost=127.0.0.1 --dbname=moodle --dbuser=moodle --dbpass=localci --fullname="Practice LMS" --shortname="Practice" --adminuser=admin --adminpass="$pass" --adminemail=admin@example.invalid
@@ -54,6 +66,12 @@ jobs:
         run: |
           set -eu
           php plugin/.github/ci/seed.php > "$RUNNER_TEMP/activity-id" || { cat "$RUNNER_TEMP/activity-id"; exit 1; }
+          if [ "${{ matrix.install }}" = upgrade ]; then
+            unzip -oq "$RUNNER_TEMP/xapitrail.zip" -d "$TRAIL_WEBROOT/mod"
+            php moodle/admin/cli/upgrade.php --non-interactive
+            installed=$(php moodle/admin/cli/cfg.php --component=mod_xapitrail --name=version)
+            test "$installed" = "$(sed -nE 's/^\$plugin->version = ([0-9]+);/\1/p' plugin/version.php)"
+          fi
           pip install --quiet playwright
           php -S 127.0.0.1:8000 -t "$TRAIL_WEBROOT" > "$RUNNER_TEMP/web.log" 2>&1 &
           python plugin/.github/ci/journey.py || {
@@ -64,6 +82,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots-${{ matrix.branch }}
+          name: screenshots-${{ matrix.branch }}-${{ matrix.install }}
           path: screenshots/*.png
           if-no-files-found: ignore
