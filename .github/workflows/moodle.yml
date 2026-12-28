@@ -11,12 +11,26 @@ jobs:
       matrix:
         branch: [MOODLE_405_STABLE, MOODLE_502_STABLE]
         install: [fresh]
+        database: [pgsql]
         include:
           - branch: MOODLE_405_STABLE
             install: upgrade
+            database: pgsql
+          - branch: MOODLE_502_STABLE
+            install: fresh
+            database: mysqli
     services:
+      mysql:
+        image: ${{ matrix.database == 'mysqli' && 'mysql:8.4' || '' }}
+        env:
+          MYSQL_DATABASE: moodle
+          MYSQL_USER: moodle
+          MYSQL_PASSWORD: localci
+          MYSQL_ROOT_PASSWORD: localciroot
+        ports: ['3306:3306']
+        options: --health-cmd "mysqladmin ping -h localhost" --health-interval 5s --health-timeout 5s --health-retries 20
       postgres:
-        image: postgres:16
+        image: ${{ matrix.database == 'pgsql' && 'postgres:16' || '' }}
         env:
           POSTGRES_USER: moodle
           POSTGRES_PASSWORD: localci
@@ -37,7 +51,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: pgsql, dom, gd, intl, mbstring, soap, sodium, zip, exif, bcmath
+          extensions: pgsql, mysqli, dom, gd, intl, mbstring, soap, sodium, zip, exif, bcmath
           ini-values: max_input_vars=5000, memory_limit=512M
           coverage: none
       - name: Install Moodle and the packaged module
@@ -53,15 +67,15 @@ jobs:
           unzip -p "$RUNNER_TEMP/xapitrail.zip" xapitrail/db/upgrade.php | php -l
           unzip -Z1 "$RUNNER_TEMP/xapitrail.zip" | grep -Fx 'xapitrail/db/upgrade.php'
           if [ "${{ matrix.install }}" = upgrade ]; then
-            curl -fsSL 'https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/releases/download/v0.1.0-beta.1/xapitrail-0.1.0-beta.1.zip' -o "$RUNNER_TEMP/beta1.zip"
-            echo "928d772a82c2f5ed079996e55ae8b35b3f6cada3c1e8dff96df7d88dc8ea345c  $RUNNER_TEMP/beta1.zip" | sha256sum -c -
-            unzip -q "$RUNNER_TEMP/beta1.zip" -d "$webroot/mod"
+            curl -fsSL 'https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/releases/download/v0.1.0-beta.2/xapitrail-0.1.0-beta.2.zip' -o "$RUNNER_TEMP/previous.zip"
+            echo "ce24f61a7c43eee95e3c605513dfcfdda1951096febdad6b88e4e7e66acf94ae  $RUNNER_TEMP/previous.zip" | sha256sum -c -
+            unzip -q "$RUNNER_TEMP/previous.zip" -d "$webroot/mod"
           else
             unzip -q "$RUNNER_TEMP/xapitrail.zip" -d "$webroot/mod"
           fi
           cd moodle
           composer install --no-dev --prefer-dist --no-interaction
-          php admin/cli/install.php --non-interactive --agree-license --wwwroot=http://127.0.0.1:8000 --dataroot="$RUNNER_TEMP/traildata" --dbtype=pgsql --dbhost=127.0.0.1 --dbname=moodle --dbuser=moodle --dbpass=localci --fullname="Practice LMS" --shortname="Practice" --adminuser=admin --adminpass="$pass" --adminemail=admin@example.invalid
+          php admin/cli/install.php --non-interactive --agree-license --wwwroot=http://127.0.0.1:8000 --dataroot="$RUNNER_TEMP/traildata" --dbtype=${{ matrix.database }} --dbhost=127.0.0.1 --dbname=moodle --dbuser=moodle --dbpass=localci --fullname="Practice LMS" --shortname="Practice" --adminuser=admin --adminpass="$pass" --adminemail=admin@example.invalid
       - name: Exercise registration, resume, reporting and CSV in Chromium
         run: |
           set -eu
@@ -75,13 +89,13 @@ jobs:
           pip install --quiet playwright
           php -S 127.0.0.1:8000 -t "$TRAIL_WEBROOT" > "$RUNNER_TEMP/web.log" 2>&1 &
           python plugin/.github/ci/journey.py || {
-            PGPASSWORD=localci psql -h 127.0.0.1 -U moodle -d moodle -Atc "SELECT other FROM mdl_logstore_standard_log WHERE eventname LIKE '%user_login_failed' ORDER BY id DESC LIMIT 4"
+            if [ "${{ matrix.database }}" = pgsql ]; then PGPASSWORD=localci psql -h 127.0.0.1 -U moodle -d moodle -Atc "SELECT other FROM mdl_logstore_standard_log WHERE eventname LIKE '%user_login_failed' ORDER BY id DESC LIMIT 4"; fi
             exit 1
           }
           php plugin/.github/ci/verify.php
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots-${{ matrix.branch }}-${{ matrix.install }}
+          name: screenshots-${{ matrix.branch }}-${{ matrix.install }}-${{ matrix.database }}
           path: screenshots/*.png
           if-no-files-found: ignore

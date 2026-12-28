@@ -17,9 +17,9 @@ use ZipArchive;
 final class package {
     /** Inspect paths, manifest and expansion limits before writing any files. */
     public static function inspect(ZipArchive $zip): array {
-        $bad = static fn() => new \moodle_exception('invalidpackage', 'xapitrail');
+        $bad = static fn(string $reason) => new \moodle_exception('check' . $reason, 'xapitrail');
         if ($zip->numFiles < 2 || $zip->numFiles > 3000) {
-            throw $bad();
+            throw $bad('entrycount');
         }
         $paths = [];
         $seen = [];
@@ -30,18 +30,18 @@ final class package {
             $path = $entry['name'];
             $total += $entry['size'];
             if ($total > 256 * 1024 * 1024 || $entry['size'] > 64 * 1024 * 1024 || strlen($path) > 700) {
-                throw $bad();
+                throw $bad('limits');
             }
             $parts = explode('/', rtrim($path, '/'));
             foreach ($parts as $part) {
                 if ($part === '' || $part === '.' || $part === '..' || strlen($part) > 220 ||
                         preg_match('~[\\\\\x00-\x1f\x7f:#?%]~', $part) || clean_param($part, PARAM_FILE) !== $part) {
-                    throw $bad();
+                    throw $bad('path');
                 }
             }
             $key = \core_text::strtolower(rtrim($path, '/'));
             if (isset($seen[$key])) {
-                throw $bad();
+                throw $bad('duplicate');
             }
             $seen[$key] = true;
             if (str_ends_with($path, '/')) {
@@ -52,32 +52,48 @@ final class package {
                 $manifests[] = $path;
             }
         }
-        if (count($manifests) !== 1 || $zip->statName($manifests[0])['size'] > 262144) {
-            throw $bad();
+        if (!$manifests) {
+            $files = array_map(static fn($path) => strtolower(basename($path)), $paths);
+            if (in_array('cmi5.xml', $files, true)) {
+                throw $bad('cmi5');
+            }
+            if (in_array('imsmanifest.xml', $files, true)) {
+                throw $bad('ims');
+            }
+            throw $bad('missingmanifest');
+        }
+        if (count($manifests) !== 1) {
+            throw $bad('manymanifests');
+        }
+        if ($zip->statName($manifests[0])['size'] > 262144) {
+            throw $bad('manifestxml');
         }
         $xml = $zip->getFromName($manifests[0]);
-        if ($xml === false || str_contains($xml, "\0") || stripos($xml, '<!DOCTYPE') !== false) {
-            throw $bad();
+        if ($xml === false || $xml === '' || str_contains($xml, "\0") || stripos($xml, '<!DOCTYPE') !== false) {
+            throw $bad('manifestxml');
         }
         $doc = new \DOMDocument();
         if (!@$doc->loadXML($xml, LIBXML_NONET) || $doc->doctype) {
-            throw $bad();
+            throw $bad('manifestxml');
         }
         $xpath = new \DOMXPath($doc);
         $activities = $xpath->query('/*[local-name()="tincan"]/*[local-name()="activities"]/*[local-name()="activity"][*[local-name()="launch"]]');
         if ($activities->length !== 1) {
-            throw $bad();
+            throw $bad('activitycount');
         }
         $activity = $activities->item(0);
         $id = trim($activity->getAttribute('id'));
         $entrypoint = rawurldecode(trim($xpath->evaluate('string(*[local-name()="launch"][1])', $activity)));
         $dir = dirname($manifests[0]);
         $launch = ($dir === '.' ? '' : $dir . '/') . preg_replace('~^(\./)+~', '', $entrypoint);
-        if (!preg_match('~^[a-z][a-z0-9+.-]*:[^\s]+$~iD', $id) || strlen($id) > 2048 ||
-                !in_array($launch, $paths, true) || !preg_match('~\.html?$~iD', $launch)) {
-            throw $bad();
+        if (!preg_match('~^[a-z][a-z0-9+.-]*:[^\s]+$~iD', $id) || strlen($id) > 2048) {
+            throw $bad('iri');
         }
-        return ['activityiri' => $id, 'launchpath' => $launch, 'paths' => $paths];
+        if (!in_array($launch, $paths, true) || !preg_match('~\.html?$~iD', $launch)) {
+            throw $bad('launchpath');
+        }
+        return ['activityiri' => $id, 'launchpath' => $launch, 'paths' => $paths,
+            'manifest' => $manifests[0], 'expandedbytes' => $total];
     }
 
     /** Copy one archive member at a time into Moodle's file pool. */

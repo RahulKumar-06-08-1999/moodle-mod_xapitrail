@@ -25,6 +25,9 @@ class mod_xapitrail_mod_form extends moodleform_mod {
             $form->addElement('filepicker', 'package', get_string('package', 'xapitrail'), null,
                 ['accepted_types' => ['.zip'], 'maxbytes' => 67108864]);
             $form->addHelpButton('package', 'package', 'xapitrail');
+            $checker = new moodle_url('/mod/xapitrail/check.php', ['course' => $this->get_course()->id]);
+            $form->addElement('static', 'packagechecker', '', html_writer::link($checker,
+                get_string('checkbeforeadding', 'xapitrail'), ['target' => '_blank', 'rel' => 'noopener']));
             $form->addRule('package', null, 'required');
         } else {
             $form->addElement('static', 'packageinfo', get_string('package', 'xapitrail'), get_string('immutable', 'xapitrail'));

@@ -18,7 +18,14 @@ $page = max(0, optional_param('page', 0, PARAM_INT));
 require_login($course, false, $cm);
 $context = context_module::instance($id);
 require_capability('mod/xapitrail:viewreport', $context);
-$url = new moodle_url('/mod/xapitrail/report.php', ['id' => $id]);
+$status = optional_param('status', 'all', PARAM_ALPHA);
+$filters = ['all' => '', 'notstarted' => 'a.id IS NULL',
+    'inprogress' => 'a.id IS NOT NULL AND a.passed = 0 AND a.completed = 0',
+    'completed' => 'a.passed = 0 AND a.completed = 1', 'passed' => 'a.passed = 1'];
+if (!array_key_exists($status, $filters)) {
+    $status = 'all';
+}
+$url = new moodle_url('/mod/xapitrail/report.php', ['id' => $id, 'status' => $status]);
 $PAGE->set_url($url);
 $title = get_string('report', 'xapitrail');
 $PAGE->set_title($title);
@@ -32,8 +39,10 @@ $names = \core_user\fields::for_name()->get_sql('u')->selects;
 $from = " FROM {user} u JOIN ($enrolled) e ON e.id = u.id
      LEFT JOIN {xapitrail_attempt} a ON a.userid = u.id AND a.trailid = :trail";
 $params['trail'] = $cm->instance;
-if ($restricted && (!$group || !isset($allowed[$group]))) {
-    $from .= ' WHERE 1 = 0';
+$from .= ($restricted && (!$group || !isset($allowed[$group]))) ? ' WHERE 1 = 0' : ' WHERE 1 = 1';
+$scope = $from;
+if ($filters[$status] !== '') {
+    $from .= ' AND ' . $filters[$status];
 }
 $sql = "SELECT u.id $names, a.id AS attemptid, a.completed, a.passed, a.score, a.timemodified" . $from .
     ' ORDER BY u.lastname, u.firstname, u.id';
@@ -59,12 +68,42 @@ if ($download) {
 echo $OUTPUT->header();
 echo $OUTPUT->heading($title);
 groups_print_activity_menu($cm, $url);
+$url->param('group', $group);
+// Count the entire visible roster, including learners without a registration.
+$counts = ['all' => 0, 'notstarted' => 0, 'inprogress' => 0, 'completed' => 0, 'passed' => 0];
+$stage = 'CASE WHEN a.id IS NULL THEN 0 WHEN a.passed = 1 THEN 3 WHEN a.completed = 1 THEN 2 ELSE 1 END';
+$stages = ['notstarted', 'inprogress', 'completed', 'passed'];
+foreach ($DB->get_records_sql("SELECT $stage AS stage, COUNT(1) AS total" . $scope . " GROUP BY $stage", $params) as $record) {
+    $counts[$stages[$record->stage]] = (int) $record->total;
+    $counts['all'] += (int) $record->total;
+}
+$links = [];
+foreach ($counts as $key => $count) {
+    $label = ($key === 'all' ? get_string('all') : get_string($key, 'xapitrail')) . ' (' . $count . ')';
+    $links[] = html_writer::link(new moodle_url($url, ['status' => $key]), s($label),
+        $key === $status ? ['aria-current' => 'page'] : []);
+}
+echo html_writer::tag('nav', html_writer::alist($links), ['aria-label' => get_string('filterstatus', 'xapitrail')]);
+$learnerid = optional_param('learnerid', 0, PARAM_INT);
+if ($learnerid) {
+    $member = $DB->get_record_sql("SELECT u.id $names, a.id AS attemptid" . $from . ' AND u.id = :member',
+        $params + ['member' => $learnerid]);
+    if ($member) {
+        $attempt = $member->attemptid ? $DB->get_record('xapitrail_attempt', ['id' => $member->attemptid], '*', MUST_EXIST) : null;
+        echo $OUTPUT->heading(s(fullname($member)), 3);
+        echo \mod_xapitrail\local\evidence::render(\mod_xapitrail\local\evidence::snapshot($attempt));
+    } else {
+        echo $OUTPUT->notification(get_string('outsideview', 'xapitrail'), 'info');
+    }
+}
 $table = new html_table();
 $table->head = $head;
 foreach ($DB->get_records_sql($sql, $params, $page * 50, 50) as $row) {
-    $table->data[] = array_map('s', $formatrow($row));
+    $cells = array_map('s', $formatrow($row));
+    $cells[0] = html_writer::link(new moodle_url($url, ['learnerid' => $row->id, 'page' => $page]), $cells[0]);
+    $table->data[] = $cells;
 }
 echo html_writer::table($table);
-echo $OUTPUT->paging_bar($DB->count_records_sql('SELECT COUNT(1)' . $from, $params), $page, 50, $url);
+echo $OUTPUT->paging_bar($counts[$status], $page, 50, $url);
 echo $OUTPUT->single_button(new moodle_url($url, ['download' => 1]), get_string('downloadcsv', 'xapitrail'), 'post');
 echo $OUTPUT->footer();

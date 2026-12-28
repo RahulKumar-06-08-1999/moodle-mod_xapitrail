@@ -20,6 +20,10 @@ $PAGE->set_title($title);
 $PAGE->set_heading(format_string($course->fullname));
 echo $OUTPUT->header();
 echo $OUTPUT->heading($title);
+if (has_capability('mod/xapitrail:addinstance', context_course::instance($course->id))) {
+    echo html_writer::tag('p', html_writer::link(new moodle_url('/mod/xapitrail/check.php', ['course' => $course->id]),
+        get_string('checkpackage', 'xapitrail')));
+}
 $items = [];
 foreach (get_fast_modinfo($course)->get_instances_of('xapitrail') as $cm) {
     if ($cm->uservisible) {

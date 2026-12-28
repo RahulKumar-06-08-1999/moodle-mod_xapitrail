@@ -31,6 +31,33 @@ $check = static function(bool $condition, string $message) {
 };
 $check((new completion_info($course))->get_data($cm, false, $learner->id)->completionstate == COMPLETION_COMPLETE,
     'Moodle course completion rule did not receive the package result.');
+foreach (['imsmanifest.xml' => 'checkims', 'cmi5.xml' => 'checkcmi5', 'notes.txt' => 'checkmissingmanifest',
+        'tincan.xml' => 'checkmanifestxml'] as $filename => $code) {
+    $path = make_request_directory() . '/format.zip';
+    $zip = new ZipArchive();
+    $zip->open($path, ZipArchive::CREATE);
+    $zip->addFromString($filename, 'sample');
+    $zip->addFromString('index.html', '<p>Training</p>');
+    $zip->close();
+    $zip->open($path);
+    try {
+        \mod_xapitrail\local\package::inspect($zip);
+        throw new RuntimeException('Expected a package format message.');
+    } catch (moodle_exception $e) {
+        $check($e->errorcode === $code, 'Unexpected package format message.');
+    } finally {
+        $zip->close();
+    }
+}
+$evidence = \mod_xapitrail\local\evidence::snapshot($attempt);
+$check($evidence['reason'] === 'passed' && $evidence['acceptedstatements'] == 1 && $evidence['storedstates'] == 1 &&
+    $evidence['scorepercent'] === 100.0, 'Recorded evidence did not match the learner journey.');
+$zero = clone $attempt;
+$zero->passed = 0;
+$zero->completed = 0;
+$zero->score = 0;
+$result = \mod_xapitrail\local\evidence::snapshot($zero);
+$check($result['scorepercent'] === 0.0 && $result['reason'] === 'pending', 'A zero score must remain visible.');
 $copy = duplicate_module($course, $cm);
 $check($copy && $copy->instance != $cm->instance, 'Course duplication failed.');
 $copycontext = context_module::instance($copy->id);

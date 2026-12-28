@@ -23,5 +23,10 @@ function xmldb_xapitrail_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026122800, 'xapitrail');
     }
 
+    if ($oldversion < 2026122801) {
+        // This release reads existing receipts and state documents without migrating learner records.
+        upgrade_mod_savepoint(true, 2026122801, 'xapitrail');
+    }
+
     return true;
 }

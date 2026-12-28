@@ -1,5 +1,6 @@
 """Exercise the installed beta with a learner and a trainer on an ephemeral Moodle site."""
 import csv
+import json
 import os
 import shutil
 from pathlib import Path
@@ -9,6 +10,7 @@ from playwright.sync_api import sync_playwright, expect
 root = "http://127.0.0.1:8000"
 cmid = (Path(os.environ["RUNNER_TEMP"]) / "activity-id").read_text().strip().splitlines()[-1]
 assert cmid.isdigit()
+fixture = json.loads((Path(os.environ["RUNNER_TEMP"]) / "check-fixture").read_text())
 view = f"{root}/mod/xapitrail/view.php?id={cmid}"
 out = Path("screenshots")
 out.mkdir(exist_ok=True)
@@ -32,11 +34,15 @@ with sync_playwright() as chromium:
     learner = login(browser, "learner")
     try:
         expect(learner.get_by_role("link", name="Learner progress")).to_have_count(0)
+        learner.locator("summary").filter(has_text="What has Moodle recorded?").click()
+        expect(learner.get_by_text("No launch has been recorded.", exact=False)).to_be_visible()
         learner.get_by_role("button", name="Start learning").click()
         learner.get_by_label("Delivery 42", exact=False).check()
         learner.get_by_role("button", name="Save checkpoint").click()
         expect(learner.get_by_role("status")).to_contain_text("Checkpoint saved")
         learner.get_by_role("link", name="Return to activity").click()
+        learner.locator("summary").filter(has_text="What has Moodle recorded?").click()
+        expect(learner.get_by_text("Resume data is stored.", exact=False)).to_be_visible()
         learner.get_by_role("button", name="Open learning again").click()
         expect(learner.get_by_role("status")).to_contain_text("restored")
         expect(learner.get_by_label("Delivery 42", exact=False)).to_be_checked()
@@ -47,6 +53,20 @@ with sync_playwright() as chromium:
         expect(learner.get_by_text("Your progress: Passed")).to_be_visible()
         learner.screenshot(path=out / "learner-progress.png")
         trainer = login(browser, "trainer")
+        with trainer.expect_download() as diagnostic:
+            trainer.get_by_role("button", name="Download my test summary (JSON)").click()
+        summary = json.loads(Path(diagnostic.value.path()).read_text())
+        assert set(summary) == {"pluginversion", "moodlebranch", "signals"}
+        assert str(summary["moodlebranch"]).isdigit()
+        assert summary["signals"] == {"reason": "unopened", "acceptedstatements": 0, "storedstates": 0,
+                                     "completed": False, "passed": False, "scorepercent": None}
+        trainer.get_by_role("link", name="Check a package").click()
+        form = trainer.locator("form").filter(has=trainer.locator('input[name="package"]'))
+        fields = form.locator("input[type=hidden]").evaluate_all("(nodes) => Object.fromEntries(nodes.map(n => [n.name, n.value]))")
+        reply = trainer.request.post(trainer.url, form={**fields, "package": str(fixture["draft"]), "submitbutton": "Check"})
+        assert "The package passed the structural checks." in reply.text(), "Author checker did not accept the valid draft"
+        assert "tincan.xml" in reply.text() and "index.html" in reply.text()
+        trainer.goto(view)
         trainer.get_by_role("link", name="Learner progress").click()
         expect(trainer.get_by_role("row").filter(has_text="Alex Morgan")).to_contain_text("Passed")
         expect(trainer.get_by_role("row").filter(has_text="Casey Park")).to_contain_text("Not started")
@@ -58,6 +78,24 @@ with sync_playwright() as chromium:
             rows = list(csv.reader(file))
         assert any("Alex Morgan" in row and "Passed" in row for row in rows)
         assert any("Casey Park" in row and "Not started" in row for row in rows)
+        trainer.get_by_role("link", name="Passed (1)", exact=True).click()
+        trainer.get_by_role("link", name="Alex Morgan").click()
+        trainer.locator("summary").filter(has_text="What has Moodle recorded?").click()
+        expect(trainer.get_by_text("The package reported success", exact=False)).to_be_visible()
+        trainer.get_by_role("link", name="Not started (1)", exact=True).click()
+        expect(trainer.get_by_role("link", name="Alex Morgan")).to_have_count(0)
+        with trainer.expect_download() as filtered:
+            trainer.get_by_role("button", name="Download CSV").click()
+        with open(filtered.value.path(), encoding="utf-8-sig") as file:
+            rows = list(csv.reader(file))
+        assert len(rows) == 2 and "Casey Park" in rows[1]
+        tutor = login(browser, "grouptutor")
+        tutor.get_by_role("link", name="Learner progress").click()
+        expect(tutor.get_by_role("link", name="Alex Morgan")).to_be_visible()
+        expect(tutor.get_by_role("link", name="Casey Park")).to_have_count(0)
+        tutor.goto(f"{root}/mod/xapitrail/report.php?id={cmid}&learnerid={fixture['other']}")
+        expect(tutor.get_by_text("This participant is outside the selected report view.")).to_be_visible()
+        expect(tutor.get_by_text("Casey Park")).to_have_count(0)
     except Exception:
         print("Learner page:", learner.locator("body").inner_text()[:2500])
         learner.screenshot(path=out / "failure.png")
