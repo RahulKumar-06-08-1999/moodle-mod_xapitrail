@@ -1,6 +1,12 @@
 # xAPI Trail for Moodle
 
-xAPI Trail is a Moodle activity for workplace onboarding, refresher courses and other self-paced learning. Upload a single-activity Tin Can ZIP, let learners return to their saved place, and review outcomes in a course report. The included shift-handover exercise demonstrates the entire workflow. Tracking stays on the Moodle site. There is no account, subscription or external learning record store to configure.
+Created and maintained by **[Rahul Kumar](https://github.com/RahulKumar-06-08-1999)** · Moodle activity · GPL-3.0-or-later
+
+**Give trainers a course-level answer to “Who finished?”** A course author uploads a trusted single-activity Tin Can ZIP. Learners can resume a saved checkpoint when the package supports it. Trainers can filter outcomes by group and export them to CSV. Moodle stores the tracking data on the site.
+
+[Download the beta](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/releases/tag/v0.0.1-beta) · [Try the shift-handover exercise](#try-the-included-course) · [Test results](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/actions/workflows/moodle.yml) · [Feedback](#feedback-and-contributions)
+
+![The fictional shift-handover exercise showing a learner's pass and recorded score](https://raw.githubusercontent.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/main/.github/preview/learner-progress.png)
 
 The [public acceptance workflow](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/actions/workflows/moodle.yml) installs the release package into disposable Moodle sites and tests the included course in Chromium. Its matrix covers Moodle 4.5 and 5.2 on PostgreSQL, upgrades from earlier preview builds, and Moodle 5.2 on MySQL 8.4.
 
@@ -73,7 +79,16 @@ Only a root activity statement can mark the Moodle activity completed or passed.
 
 The module implements Moodle privacy export and deletion. Course backups can include learner progress when user information is enabled. Backups without users include activity settings and package assets. Package authors control their course content and any external resources it loads.
 
-Report compatibility issues in the [issue tracker](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/issues). Include the Moodle version, publisher/export format, and which step failed. Use a synthetic example for reports.
+## Feedback and contributions
+
+| What you want to share | How to reach Rahul Kumar |
+| --- | --- |
+| Something went wrong | [Report a bug](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/issues/new?template=bug.yml) with the Moodle version, plugin version and steps. |
+| A feature would help your team | [Suggest a feature](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/issues/new?template=feature.yml) or add your use case to an existing idea. |
+| You tested an authoring tool | [Share a compatibility result](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/issues/new?template=compatibility.yml) using a synthetic course. |
+| A suspected security or privacy issue | [Send a private report](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/security/advisories/new). |
+
+Contributions are welcome. For a code change, explain the user-facing outcome, link the relevant issue and describe how you tested it. For public examples and screenshots, use fictional site and learner data.
 
 ## Maintainer and reuse
 

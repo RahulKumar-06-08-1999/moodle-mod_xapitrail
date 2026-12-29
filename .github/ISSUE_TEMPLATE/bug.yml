@@ -1,0 +1,29 @@
+name: Bug report
+description: Tell Rahul Kumar what happened and how to repeat it on a test site.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "This report is public. Use fictional data. For a suspected security or privacy problem, [contact the maintainer privately](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/security/advisories/new)."
+  - type: input
+    id: versions
+    attributes:
+      label: Moodle and xAPI Trail versions
+      description: Include the plugin release or build from Plugins overview.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: "Use the bundled shift-handover exercise if possible. Include which step failed: check, launch, resume, completion or report."
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual results
+      description: Describe both. If you include screenshots, remove names, identifiers and site URLs.
+    validations:
+      required: true
