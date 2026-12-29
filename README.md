@@ -6,6 +6,15 @@ Created and maintained by **[Rahul Kumar](https://github.com/RahulKumar-06-08-19
 
 [Download the beta](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/releases/tag/v0.0.1-beta) · [Try the shift-handover exercise](#try-the-included-course) · [Test results](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/actions/workflows/moodle.yml) · [Feedback](#feedback-and-contributions)
 
+## Beta status
+
+| As of 29 December 2026 | Current status |
+| --- | --- |
+| Moodle Marketplace | Submitted for review. Approval is pending. |
+| External use | The maintainer has received no confirmed reports of production use by other sites. |
+
+If you try a learning package, [share a compatibility result](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/issues/new?template=compatibility.yml) with the Moodle version and what happened at launch, resume and completion.
+
 ![The fictional shift-handover exercise showing a learner's pass and recorded score](https://raw.githubusercontent.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/main/.github/preview/learner-progress.png)
 
 The [public acceptance workflow](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/actions/workflows/moodle.yml) installs the release package into disposable Moodle sites and tests the included course in Chromium. Its matrix covers Moodle 4.5 and 5.2 on PostgreSQL, upgrades from earlier preview builds, and Moodle 5.2 on MySQL 8.4.
