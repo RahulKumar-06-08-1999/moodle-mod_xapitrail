@@ -4,6 +4,19 @@ xAPI Trail is a Moodle activity for workplace onboarding, refresher courses and 
 
 The [public acceptance workflow](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/actions/workflows/moodle.yml) installs the release package into disposable Moodle sites and tests the included course in Chromium. Its matrix covers Moodle 4.5 and 5.2 on PostgreSQL, upgrades from earlier preview builds, and Moodle 5.2 on MySQL 8.4.
 
+## Is this activity right for your course?
+
+A training manager wants to know which colleagues finished a handover exercise. The course author has a trusted single-activity Tin Can ZIP. A learner can start it on Monday, save a checkpoint if the package supports it and return on Tuesday. When the package reports a pass, the trainer sees that outcome in Moodle and can export the group’s progress. The included practice ZIP lets you try this with fictional data.
+
+| Your role | Your first step |
+| --- | --- |
+| Site administrator | Install the module, enable completion tracking if needed and give package-authoring access to trusted staff. |
+| Course author | Use **Check a package**, add the activity and try launch, resume and completion with a test account. |
+| Learner | Open the activity and follow the learning package’s save and finish controls. |
+| Trainer | Open **Learner progress**, select a group or status and download the matching CSV. |
+
+For SCORM packages use Moodle’s SCORM activity. Teams needing a standalone LRS, offline clients or multi-activity cmi5 should review the compatibility section before installing.
+
 ## Install
 
 Download the plugin ZIP from the [releases page](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/releases). In **Site administration → Plugins → Install plugins**, upload the ZIP and follow Moodle’s installation steps. For a manual installation, place the plugin in `mod/xapitrail` under Moodle’s web root and visit **Site administration → Notifications**. In Moodle 5.1 and later the web root is the `public` directory. PHP needs the ZIP and DOM extensions. Enable slash arguments and configure the web server to forward PHP path information.
@@ -18,7 +31,7 @@ Download the plugin ZIP from the [releases page](https://github.com/RahulKumar-0
 
 ## Questions you can answer in Moodle
 
-Open **xAPI Trail help** from an activity or the package checker for an in-course guide covering eleven common questions.
+Open **xAPI Trail help** from an activity or the package checker for an in-course guide covering common questions.
 
 | Question | Where to look |
 | --- | --- |
@@ -62,4 +75,8 @@ The module implements Moodle privacy export and deletion. Course backups can inc
 
 Report compatibility issues in the [issue tracker](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/issues). Include the Moodle version, publisher/export format, and which step failed. Use a synthetic example for reports.
 
-Licensed under the GNU General Public License, version 3 or later. See [COPYING](COPYING).
+## Maintainer and reuse
+
+Rahul Kumar maintains this project. The source and bundled examples are available under the GNU General Public License, version 3 or later. You may use, study, modify and redistribute them under that licence. Keep applicable copyright and licence notices, identify modifications and supply corresponding source when the licence requires it. See [COPYING](COPYING).
+
+Please identify the maintainer of a modified distribution and link back to the upstream project so users know where to get support. The project name identifies the upstream release. A fork should clearly describe its relationship to upstream. Images and learning packages uploaded by a site administrator or author retain their own applicable rights.

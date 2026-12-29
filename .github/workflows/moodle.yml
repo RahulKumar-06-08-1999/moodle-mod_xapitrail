@@ -16,7 +16,7 @@ jobs:
           - branch: MOODLE_405_STABLE
             install: upgrade
             database: pgsql
-            baseline: 2ccd7f56be108768db976f4f23f3fd9c49cc83ca
+            baseline: 995f296e3761a309eb71eb6b3002815181eec83b
           - branch: MOODLE_502_STABLE
             install: upgrade
             database: pgsql
@@ -104,3 +104,9 @@ jobs:
           name: screenshots-${{ matrix.branch }}-${{ matrix.install }}-${{ matrix.database }}
           path: screenshots/*.png
           if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: success() && matrix.branch == 'MOODLE_405_STABLE' && matrix.install == 'fresh' && matrix.database == 'pgsql'
+        with:
+          name: xapitrail-install-package
+          path: ${{ runner.temp }}/xapitrail.zip
+          if-no-files-found: error

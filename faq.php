@@ -25,7 +25,7 @@ $PAGE->set_heading(format_string($course->fullname));
 echo $OUTPUT->header();
 echo $OUTPUT->heading($title);
 echo html_writer::tag('p', get_string('guideintro', 'xapitrail'));
-foreach (['launch', 'checkpoint', 'score', 'formats', 'vendor', 'privacy', 'reports', 'complete',
+foreach (['first', 'launch', 'checkpoint', 'score', 'formats', 'vendor', 'privacy', 'reports', 'complete',
         'update', 'lrs', 'diagnostic'] as $topic) {
     echo html_writer::tag('details', html_writer::tag('summary', get_string('guide' . $topic . 'q', 'xapitrail'))
         . html_writer::tag('p', get_string('guide' . $topic . 'a', 'xapitrail')));
