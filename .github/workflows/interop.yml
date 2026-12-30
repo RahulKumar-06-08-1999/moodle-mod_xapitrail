@@ -59,7 +59,7 @@ jobs:
         run: |
           set -eu
           sudo apt-get update -qq
-          sudo apt-get install --no-install-recommends -qy orca at-spi2-core dbus-x11 xauth xvfb openbox speech-dispatcher speech-dispatcher-espeak-ng
+          sudo apt-get install --no-install-recommends -qy orca at-spi2-core dbus-x11 xauth xvfb openbox xdotool pulseaudio pulseaudio-utils speech-dispatcher speech-dispatcher-espeak-ng
           php -S 127.0.0.1:8000 -t "$TRAIL_WEBROOT" > "$RUNNER_TEMP/reader-web.log" 2>&1 &
           pid=$!
           trap 'kill "$pid"' EXIT

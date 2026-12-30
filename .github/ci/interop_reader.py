@@ -1,5 +1,7 @@
 """Inspect actual GNOME Orca speech events in an isolated desktop with test accounts."""
 import os
+import pty
+import threading
 from pathlib import Path
 import re
 import subprocess
@@ -15,8 +17,22 @@ os.environ.update(ACCESSIBILITY_ENABLED="1", GTK_MODULES="gail:atk-bridge", MOZ_
 os.environ.pop("NO_AT_BRIDGE", None)
 subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "toolkit-accessibility", "true"], check=True)
 subprocess.Popen(["openbox"], stderr=subprocess.DEVNULL)
+subprocess.run(["pulseaudio", "--start", "--exit-idle-time=-1"], check=True)
+subprocess.run(["pactl", "load-module", "module-null-sink", "sink_name=reader"], check=True)
+subprocess.run(["pactl", "set-default-sink", "reader"], check=True)
 subprocess.run(["speech-dispatcher", "-d"], check=False)
 subprocess.run(["orca", "--version"], check=True)
+master, slave = pty.openpty()
+
+
+def record_speech():
+    # Orca uses line buffering on a terminal. Avoid losing the last block of a short test.
+    with log.open("wb", buffering=0) as output:
+        while True:
+            output.write(os.read(master, 8192))
+
+
+threading.Thread(target=record_speech, daemon=True).start()
 
 
 def read_log():
@@ -26,7 +42,7 @@ def read_log():
 def listen(control, phrase, key=None):
     offset = len(read_log())
     if key:
-        page.keyboard.press(key)
+        subprocess.run(["xdotool", "key", key], check=True)
     else:
         control.focus()
     for _ in range(22):
@@ -42,7 +58,7 @@ def listen(control, phrase, key=None):
 
 with sync_playwright() as pw:
     with open(temp / "reader.log", "wb") as output:
-        reader = subprocess.Popen(["orca", "--replace", "--debug", "--debug-file=" + str(log)],
+        reader = subprocess.Popen(["orca", "--replace", "--enable=speech", "--debug-file=" + os.ttyname(slave)],
                                   stdout=output, stderr=output)
     time.sleep(6)
     browser = pw.firefox.launch(headless=False, firefox_user_prefs={"accessibility.force_disabled": -1})
@@ -57,6 +73,8 @@ with sync_playwright() as pw:
         page.get_by_role("link", name="Learner progress").click()
         page.bring_to_front()
         page.wait_for_load_state("networkidle")
+        subprocess.run(["xdotool", "search", "--onlyvisible", "--class", "firefox", "windowactivate", "--sync"],
+                       timeout=8, check=False)
         time.sleep(3)
         checks = []
         menu = page.locator(".ms-mode summary")
@@ -71,6 +89,10 @@ with sync_playwright() as pw:
         print("Orca matched", sum(checks), "of", len(checks))
         if not all(checks):
             raw = read_log()
+            print("AT focus changes:", raw.count("object:state-changed:focused"))
+            for line in raw.splitlines()[-15:]:
+                if not re.search(r"http|token|sesskey|password|secret|[a-z0-9]{25,}", line, re.I):
+                    print("Event:", line[:140])
             print("Orca diagnostics", {p: raw.lower().count(p) for p in [
                 "firefox", "speech output", "focused", "exception", "fail", "speech-dispatcher", "active window"]})
             for line in raw.splitlines():

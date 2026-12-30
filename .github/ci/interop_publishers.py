@@ -49,6 +49,16 @@ def local_only(route):
 
 def try_player(page):
     for frame in page.frames:
+        cover = frame.locator(".one-page-cover__start-link").first
+        if cover.is_visible():
+            cover.click(timeout=3000)
+            print("Activated Rise lesson")
+            return True
+        play = frame.locator('[aria-label*="Play" i]:not([aria-label*="replay" i])').first
+        if play.is_visible() and play.is_enabled():
+            play.click(timeout=3000)
+            print("Activated player")
+            return True
         start = frame.get_by_text(re.compile(r"^(start course|start lesson|begin course|resume course|play|start)$", re.I)).first
         if start.is_visible():
             start.click(timeout=3500)
@@ -104,12 +114,25 @@ def run(browser, name):
         activity = upload_activity(trainer, learner, package(name), name + " interoperability")
         learner.wait_for_timeout(3500)
         print(name, "launched", "/pluginfile.php/" in learner.url, "frames", len(learner.frames))
-        for _ in range(5):
+        for _ in range(3):
             if not try_player(learner):
                 print(name, "controls", learner.evaluate("""() => Array.from(document.querySelectorAll(
                     'button,a,[role="button"]')).filter(el=>el.offsetWidth).map(el=>el.className?.toString().slice(0,55)).slice(0,15)"""))
                 break
             learner.wait_for_timeout(1200)
+        if name == "Rise":
+            for _ in range(20):
+                learner.mouse.wheel(0, 800)
+                learner.wait_for_timeout(220)
+        if name == "Captivate":
+            learner.wait_for_timeout(9500)
+            for _ in range(3):
+                nxt = learner.locator('[aria-label*="next" i]').first
+                if not nxt.is_visible() or not nxt.is_enabled():
+                    break
+                nxt.click(timeout=2500)
+                learner.wait_for_timeout(1500)
+        learner.wait_for_timeout(1300)
         learner.goto(activity)
         learner.get_by_role("button", name="Open learning again").click()
         learner.wait_for_timeout(3200)
