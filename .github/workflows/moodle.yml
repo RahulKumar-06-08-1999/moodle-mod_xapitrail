@@ -1,5 +1,13 @@
 name: Moodle install and learner journey
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publiczips:
+        description: Install both public release ZIPs using Moodle's web installer on fresh sites
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -75,12 +83,22 @@ jobs:
           if [ "${{ matrix.install }}" = upgrade ]; then
             git -C plugin archive --format=zip --prefix=xapitrail/ "${{ matrix.baseline }}" -o "$RUNNER_TEMP/previous.zip"
             unzip -q "$RUNNER_TEMP/previous.zip" -d "$webroot/mod"
-          else
+          elif [ "${{ inputs.publiczips }}" != "true" ]; then
             unzip -q "$RUNNER_TEMP/xapitrail.zip" -d "$webroot/mod"
           fi
           cd moodle
           composer install --no-dev --prefer-dist --no-interaction
           php admin/cli/install.php --non-interactive --agree-license --wwwroot=http://127.0.0.1:8000 --dataroot="$RUNNER_TEMP/traildata" --dbtype=${{ matrix.database }} --dbhost=127.0.0.1 --dbname=moodle --dbuser=moodle --dbpass=localci --fullname="Practice LMS" --shortname="Practice" --adminuser=admin --adminpass="$pass" --adminemail=admin@example.invalid
+      - name: Install both public ZIPs as a site administrator
+        if: inputs.publiczips && matrix.install == 'fresh'
+        run: |
+          set -eu
+          pip install --quiet playwright
+          php -S 127.0.0.1:8000 -t "$TRAIL_WEBROOT" > "$RUNNER_TEMP/install-web.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          python plugin/.github/ci/install_public_zips.py
+          php moodle/admin/cli/cfg.php --name=theme --set=marginstudy
       - name: Exercise registration, resume, reporting and CSV in Chromium
         run: |
           set -eu
