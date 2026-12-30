@@ -3,6 +3,7 @@ import csv
 import json
 import os
 import shutil
+import zipfile
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright, expect
@@ -19,15 +20,34 @@ def login(browser, name):
     page = browser.new_page(viewport={"width": 1280, "height": 900})
     page.set_default_timeout(12000)
     page.goto(root + "/login/index.php")
-    token = page.locator('form:has(#password) input[name="logintoken"]').input_value()
-    reply = page.request.post(root + "/login/index.php", form={
-        "username": name, "password": os.environ["TRAIL_PASSWORD"], "logintoken": token,
-    })
-    assert reply.ok, f"Moodle login returned HTTP {reply.status}"
+    page.locator("#username").fill(name)
+    page.locator("#password").fill(os.environ["TRAIL_PASSWORD"])
+    page.locator('form:has(#password) button[type="submit"]').click()
     page.goto(view)
     if "/login/" in page.url:
         raise RuntimeError("Normal Moodle sign-in did not establish a session for " + name)
     return page
+
+
+def upload_first_activity(trainer, learner):
+    sample = Path(os.environ["RUNNER_TEMP"]) / "practice-handover.zip"
+    with zipfile.ZipFile(sample, "w") as archive:
+        for asset in sorted((Path(os.environ["TRAIL_WEBROOT"]) / "mod/xapitrail/examples/handover").iterdir()):
+            archive.write(asset, asset.name)
+    trainer.goto(f"{root}/course/modedit.php?add=xapitrail&course={fixture['course']}&section=0")
+    trainer.locator("#id_name").fill("My first handover")
+    trainer.locator(".fp-btn-choose").click()
+    picker = trainer.locator(".moodle-dialogue:visible").filter(has=trainer.locator(".fp-repo-area"))
+    picker.get_by_text("Upload a file", exact=True).first.click()
+    picker.locator('input[type="file"]').set_input_files(sample)
+    picker.get_by_role("button", name="Upload this file").click()
+    expect(trainer.locator(".filepicker-filename")).to_contain_text(sample.name)
+    trainer.locator("#id_submitbutton").click()
+    expect(trainer.get_by_role("button", name="Start learning")).to_be_visible()
+    learner.goto(f"{root}/course/view.php?id={fixture['course']}")
+    learner.get_by_role("link", name="My first handover", exact=False).first.click()
+    learner.get_by_role("button", name="Start learning").click()
+    expect(learner.get_by_role("button", name="Save checkpoint")).to_be_visible()
 
 with sync_playwright() as chromium:
     browser = chromium.chromium.launch(executable_path=shutil.which("google-chrome"), args=["--no-sandbox"])
@@ -108,6 +128,7 @@ with sync_playwright() as chromium:
         tutor.goto(f"{root}/mod/xapitrail/report.php?id={cmid}&learnerid={fixture['other']}")
         expect(tutor.get_by_text("This participant is outside the selected report view.")).to_be_visible()
         expect(tutor.get_by_text("Casey Park")).to_have_count(0)
+        upload_first_activity(trainer, learner)
     except Exception:
         print("Learner page:", learner.locator("body").inner_text()[:2500])
         learner.screenshot(path=out / "failure.png")
