@@ -106,7 +106,7 @@ def independent_course(trainer, learner):
     expect(learner.get_by_text("Your progress: Completed", exact=False)).to_be_visible()
 
 
-with sync_playwright() as chromium:
+def run_journey(chromium):
     browser = chromium.chromium.launch(executable_path=shutil.which("google-chrome"), args=["--no-sandbox"])
     learner = login(browser, "learner")
     try:
@@ -212,3 +212,8 @@ with sync_playwright() as chromium:
         raise
     finally:
         browser.close()
+
+
+if __name__ == "__main__":
+    with sync_playwright() as chromium:
+        run_journey(chromium)

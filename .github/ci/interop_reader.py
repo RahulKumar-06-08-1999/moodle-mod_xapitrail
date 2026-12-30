@@ -1,0 +1,72 @@
+"""Inspect actual GNOME Orca speech events in an isolated desktop with test accounts."""
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import time
+
+from playwright.sync_api import sync_playwright
+from journey import login
+
+temp = Path(os.environ["RUNNER_TEMP"])
+log = temp / "orca.log"
+os.environ.update(ACCESSIBILITY_ENABLED="1", GTK_MODULES="gail:atk-bridge", NO_AT_BRIDGE="0")
+subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "toolkit-accessibility", "true"], check=True)
+subprocess.Popen(["openbox"], stderr=subprocess.DEVNULL)
+subprocess.run(["orca", "--version"], check=True)
+
+
+def read_log():
+    return log.read_text(errors="replace") if log.exists() else ""
+
+
+def listen(control, phrase, key=None):
+    offset = len(read_log())
+    if key:
+        page.keyboard.press(key)
+    else:
+        control.focus()
+    for _ in range(22):
+        time.sleep(.25)
+        events = [s.split("SPEECH OUTPUT:", 1)[1] for s in read_log()[offset:].splitlines() if "SPEECH OUTPUT:" in s]
+        if any(phrase.casefold() in event.casefold() for event in events):
+            print("Orca speech confirmed:", phrase, "via", key or "focus")
+            return True
+    print("No speech match:", phrase, "events", len(events), "log bytes", log.stat().st_size if log.exists() else 0,
+          "process", reader.poll(), "control focused", control.evaluate("el => el === document.activeElement"))
+    return False
+
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=shutil.which("google-chrome"), headless=False,
+                                  args=["--force-renderer-accessibility", "--no-sandbox"])
+    page = login(browser, "trainer")
+    page.get_by_role("link", name="Learner progress").click()
+    page.bring_to_front()
+    page.wait_for_load_state("networkidle")
+    with open(temp / "reader.log", "wb") as output:
+        reader = subprocess.Popen(["orca", "--replace", "--debug", "--debug-file=" + str(log)],
+                                  stdout=output, stderr=output)
+    try:
+        time.sleep(6)
+        checks = []
+        menu = page.locator(".ms-mode summary")
+        checks.append(listen(menu, "Appearance"))
+        page.keyboard.press("Enter")
+        checks.append(listen(page.locator("#ms-choice"), "Appearance", "Tab"))
+        if page.locator(".ms-mode[open]").count():
+            menu.press("Enter")
+        checks.append(listen(page.locator("#xapitrail-search"), "Find a learner"))
+        checks.append(listen(page.locator("form:has(#xapitrail-search) button"), "Search", "Tab"))
+        checks.append(listen(page.get_by_role("button", name="Download CSV"), "Download CSV"))
+        print("Orca matched", sum(checks), "of", len(checks))
+        if not all(checks):
+            # Keep full output, including URLs and browser state, off the public log.
+            for line in (temp / "reader.log").read_text(errors="replace").splitlines()[:20]:
+                if re.search("Error|warning|failed|usage", line, re.I) and "http" not in line:
+                    print(line[:120])
+            raise AssertionError("Check unannounced controls")
+    finally:
+        reader.terminate()
+        browser.close()

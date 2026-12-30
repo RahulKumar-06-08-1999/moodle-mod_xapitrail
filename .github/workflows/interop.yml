@@ -1,0 +1,76 @@
+name: Publisher exports and screen reader
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/interop.yml', '.github/ci/interop*.py']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: moodle
+          POSTGRES_PASSWORD: localci
+          POSTGRES_DB: moodle
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U moodle" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {path: plugin, persist-credentials: false}
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {repository: moodle/moodle, ref: MOODLE_502_STABLE, path: moodle, persist-credentials: false}
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {repository: RahulKumar-06-08-1999/moodle-theme_taalfolio, ref: v0.0.1-beta, path: theme, persist-credentials: false}
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+        with:
+          php-version: '8.3'
+          extensions: pgsql, dom, gd, intl, mbstring, soap, sodium, zip, exif, bcmath
+          ini-values: max_input_vars=5000, memory_limit=512M, post_max_size=64M, upload_max_filesize=64M
+          coverage: none
+      - name: Install both packages on a disposable site
+        run: |
+          set -euo pipefail
+          web="$PWD/moodle/public"
+          echo "TRAIL_WEBROOT=$web" >> "$GITHUB_ENV"
+          pass="Aa1!$(openssl rand -hex 16)"
+          echo "::add-mask::$pass"
+          echo "TRAIL_PASSWORD=$pass" >> "$GITHUB_ENV"
+          git -C plugin archive --prefix=xapitrail/ HEAD | tar -x -C "$web/mod"
+          git -C theme archive --prefix=marginstudy/ HEAD | tar -x -C "$web/theme"
+          cd moodle
+          composer install --no-dev --prefer-dist --no-interaction
+          php admin/cli/install.php --non-interactive --agree-license --wwwroot=http://127.0.0.1:8000 --dataroot="$RUNNER_TEMP/traildata" --dbtype=pgsql --dbhost=127.0.0.1 --dbname=moodle --dbuser=moodle --dbpass=localci --fullname="Practice LMS" --shortname="Practice" --adminuser=admin --adminpass="$pass" --adminemail=admin@example.invalid
+          php admin/cli/cfg.php --name=theme --set=marginstudy
+          php admin/cli/cfg.php --name=maxbytes --set=33554432
+          php admin/cli/cfg.php --name=version --component=theme_marginstudy
+          php admin/cli/cfg.php --name=version --component=mod_xapitrail
+          php admin/cli/build_theme_css.php --themes=marginstudy
+          pip install --quiet playwright
+      - name: Seed synthetic roles
+        run: php plugin/.github/ci/seed.php > "$RUNNER_TEMP/activity-id"
+      - name: Read Moodle controls with GNOME Orca
+        id: reader
+        continue-on-error: true
+        run: |
+          set -eu
+          sudo apt-get update -qq
+          sudo apt-get install --no-install-recommends -qy orca at-spi2-core dbus-x11 xauth xvfb openbox speech-dispatcher speech-dispatcher-espeak-ng
+          php -S 127.0.0.1:8000 -t "$TRAIL_WEBROOT" > "$RUNNER_TEMP/reader-web.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          dbus-run-session -- xvfb-run -a python plugin/.github/ci/interop_reader.py
+      - name: Launch pinned publisher samples without redistributing them
+        run: |
+          set -eu
+          php -S 127.0.0.1:8000 -t "$TRAIL_WEBROOT" > "$RUNNER_TEMP/package-web.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          python plugin/.github/ci/interop_publishers.py
+      - name: Require a successful screen-reader check
+        if: steps.reader.outcome != 'success'
+        run: exit 1
