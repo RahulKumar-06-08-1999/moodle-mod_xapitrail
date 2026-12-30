@@ -8,7 +8,7 @@ import subprocess
 import time
 
 from playwright.sync_api import sync_playwright
-from journey import root, view
+from journey import fixture, root, view
 
 temp = Path(os.environ["RUNNER_TEMP"])
 log = temp / "orca.log"
@@ -101,6 +101,14 @@ with sync_playwright() as pw:
         checks.append(listen(page.locator("#xapitrail-search"), "Find a learner"))
         checks.append(listen(page.locator("form:has(#xapitrail-search) button"), "Search", "Tab"))
         checks.append(listen(page.get_by_role("button", name="Download CSV"), "Download CSV"))
+        page.goto(f"{root}/course/view.php?id={fixture['course']}")
+        page.wait_for_load_state("networkidle")
+        page.wait_for_timeout(4500)
+        reading = page.locator(".tf-reading summary")
+        checks.append(listen(reading, "Reading preferences"))
+        reading.press("Enter")
+        page.locator("#tf-textsize").wait_for(state="visible")
+        checks.append(listen(page.locator("#tf-textsize"), "Text size", "Tab"))
         print("Orca matched", sum(checks), "of", len(checks))
         if not all(checks):
             raw = read_log()

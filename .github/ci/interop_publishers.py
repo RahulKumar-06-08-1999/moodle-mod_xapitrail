@@ -130,6 +130,12 @@ def run(browser, name):
                 learner.mouse.wheel(0, 800)
                 learner.wait_for_timeout(350)
             print("Rise slide indicators", slides.count())
+            for label in ("Continue", "Next lesson", "Complete course", "Finish course"):
+                control = learner.get_by_role("button", name=label, exact=True).first
+                if control.is_visible() and control.is_enabled():
+                    control.click(timeout=3500)
+                    learner.wait_for_timeout(1200)
+                    print("Activated Rise", label)
         if name == "Captivate":
             learner.wait_for_timeout(9500)
             for _ in range(3):
@@ -140,11 +146,17 @@ def run(browser, name):
                 learner.wait_for_timeout(1500)
         learner.wait_for_timeout(1300)
         learner.goto(activity)
+        reads = responses[("state", "GET", 200)]
         learner.get_by_role("button", name="Open learning again").click()
         learner.wait_for_timeout(3200)
         learner.goto(activity)
         status = learner.get_by_text(re.compile("^Your progress:")).first.inner_text()
         print(name, status)
+        if name in ("Rise", "Captivate"):
+            print(name, "successful state reads after reopen", responses[("state", "GET", 200)] - reads)
+            assert responses[("state", "PUT", 204)] and responses[("state", "GET", 200)]
+        if name == "Storyline":
+            assert "Completed" in status and responses[("verb", "completed", 204)]
         assert responses[("statements", "PUT", 204)] + responses[("statements", "POST", 200)] > 0
         assert not any(code >= 400 and not (kind == "state" and method == "GET" and code == 404)
                        for (kind, method, code) in responses)
