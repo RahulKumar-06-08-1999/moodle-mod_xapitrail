@@ -20,6 +20,7 @@ def login(browser, name):
     page = browser.new_page(viewport={"width": 1280, "height": 900})
     page.set_default_timeout(12000)
     page.goto(root + "/login/index.php")
+    expect(page.locator("#login .toggle-sensitive-btn")).to_be_attached()
     page.locator("#username").fill(name)
     page.locator("#password").fill(os.environ["TRAIL_PASSWORD"])
     page.locator('form:has(#password) button[type="submit"]').click()

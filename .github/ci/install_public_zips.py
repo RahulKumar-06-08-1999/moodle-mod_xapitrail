@@ -38,6 +38,8 @@ def install(page, archive, component):
     page.get_by_role("button", name="Install plugin from the ZIP file").click()
     expect(page.locator(".plugin-install-console")).to_contain_text(component)
     page.get_by_role("button", name="Continue", exact=True).click()
+    if page.get_by_text("Server checks", exact=True).first.is_visible():
+        page.get_by_role("button", name="Continue", exact=True).click()
     page.get_by_role("button", name=re.compile("Upgrade Moodle database")).click()
     page.get_by_role("button", name="Continue", exact=True).click()
     if "/upgradesettings.php" in page.url:
@@ -54,6 +56,7 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("google-chrome"), args=["--no-sandbox"])
     page = browser.new_page()
     page.goto(root + "/login/index.php")
+    expect(page.locator("#login .toggle-sensitive-btn")).to_be_attached()
     page.locator("#username").fill("admin")
     page.locator("#password").fill(os.environ["TRAIL_PASSWORD"])
     page.locator('form:has(#password) button[type="submit"]').click()
