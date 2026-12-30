@@ -32,6 +32,10 @@ jobs:
           - branch: MOODLE_502_STABLE
             install: fresh
             database: mysqli
+          - branch: MOODLE_502_STABLE
+            install: upgrade
+            database: mysqli
+            baseline: 8ddc98a
     services:
       mysql:
         image: ${{ matrix.database == 'mysqli' && 'mysql:8.4' || '' }}
@@ -102,6 +106,8 @@ jobs:
           python plugin/.github/ci/install_public_zips.py
           php moodle/admin/cli/cfg.php --name=theme --set=marginstudy
       - name: Exercise registration, resume, reporting and CSV in Chromium
+        env:
+          TRAIL_INSTALL: ${{ matrix.install }}
         run: |
           set -eu
           php plugin/.github/ci/seed.php > "$RUNNER_TEMP/activity-id" || { cat "$RUNNER_TEMP/activity-id"; exit 1; }

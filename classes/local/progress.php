@@ -43,6 +43,9 @@ final class progress {
                 $id = $DB->insert_record('xapitrail_attempt', $params + ['registration' => \core\uuid::generate(),
                     'timecreated' => time(), 'timemodified' => time()]);
                 $row = $DB->get_record('xapitrail_attempt', ['id' => $id], '*', MUST_EXIST);
+            } else {
+                $row->timemodified = time();
+                $DB->set_field('xapitrail_attempt', 'timemodified', $row->timemodified, ['id' => $row->id]);
             }
             return $row;
         });

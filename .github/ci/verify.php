@@ -50,6 +50,23 @@ foreach (['imsmanifest.xml' => 'checkims', 'cmi5.xml' => 'checkcmi5', 'notes.txt
     }
 }
 $evidence = \mod_xapitrail\local\evidence::snapshot($attempt);
+if (getenv('TRAIL_INSTALL') === 'upgrade') {
+    $prior = $DB->get_field('xapitrail_attempt', 'timemodified',
+        ['trailid' => $cm->instance, 'userid' => get_admin()->id], MUST_EXIST);
+    $check((int) $prior === 200, 'The historical checkpoint did not update the report timestamp.');
+}
+$where = ['id' => $attempt->id];
+$DB->set_field('xapitrail_attempt', 'timemodified', 100, $where);
+\mod_xapitrail\local\state::request('PUT', $attempt, 'urn:example:practice', 'place', 'page 2', 'text/plain');
+$check((int) $DB->get_field('xapitrail_attempt', 'timemodified', $where) > 100, 'Saving did not update last activity.');
+$DB->set_field('xapitrail_attempt', 'timemodified', 100, $where);
+\mod_xapitrail\local\state::request('GET', $attempt, 'urn:example:practice', 'place', '', '');
+$check((int) $DB->get_field('xapitrail_attempt', 'timemodified', $where) === 100, 'Reading updated last activity.');
+\mod_xapitrail\local\state::request('DELETE', $attempt, 'urn:example:practice', 'place', '', '');
+$check((int) $DB->get_field('xapitrail_attempt', 'timemodified', $where) > 100, 'Deleting a checkpoint was missed.');
+$DB->set_field('xapitrail_attempt', 'timemodified', 100, $where);
+$reopened = \mod_xapitrail\local\progress::launch($cm->instance, $learner->id);
+$check($reopened->id == $attempt->id && $reopened->timemodified > 100, 'Reopening should update the same registration.');
 $check($evidence['reason'] === 'passed' && $evidence['acceptedstatements'] == 1 && $evidence['storedstates'] == 1 &&
     $evidence['scorepercent'] === 100.0, 'Recorded evidence did not match the learner journey.');
 $zero = clone $attempt;

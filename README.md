@@ -38,11 +38,13 @@ Download the plugin ZIP from the [releases page](https://github.com/RahulKumar-0
 
 ## Try the included course
 
-1. Download **shift-handover.zip** from the release, or zip the three files inside `examples/handover` together. The manifest is named `tincan.xml`.
+1. In the activity editor, open **Check a package in a new tab** and select **Download the shift-handover practice ZIP**. Use that file in the checker or upload it in the editor. The same example is available from the GitHub release.
 2. Turn editing on in a course. Choose **Add an activity or resource → xAPI Trail**, name the activity and upload the package.
 3. To use its result in learning paths, enable Moodle completion tracking and select **Receive a completed or passed outcome from the package** under the activity’s automatic completion conditions.
 4. As a learner, select **Start learning**, choose a handover note and save a checkpoint. Return to the activity and reopen it. Your choice is restored. Submit the note that names an owner and deadline.
 5. As a trainer, open **Learner progress**. The report shows active enrolled participants included in Moodle completion reports, including those who have yet to start, their outcome, latest scaled score and last activity. Group selection applies to the screen and CSV download.
+
+**Last activity** includes opening or reopening the package, saving or removing a checkpoint, and recording a new statement. On upgrade, retained checkpoints can supply a more recent date for existing learners.
 
 ## Questions you can answer in Moodle
 

@@ -15,6 +15,18 @@ $course = get_course($id);
 require_login($course);
 $context = context_course::instance($id);
 require_capability('mod/xapitrail:addinstance', $context);
+if (optional_param('sample', false, PARAM_BOOL)) {
+    require_once($CFG->libdir . '/filelib.php');
+    $files = [];
+    foreach (['tincan.xml', 'index.html', 'lesson.js'] as $name) {
+        $files[$name] = __DIR__ . '/examples/handover/' . $name;
+    }
+    $zip = make_request_directory() . '/shift-handover.zip';
+    if (!get_file_packer('application/zip')->archive_to_pathname($files, $zip)) {
+        throw new moodle_exception('sampleunavailable', 'xapitrail');
+    }
+    send_temp_file($zip, 'shift-handover.zip');
+}
 $url = new moodle_url('/mod/xapitrail/check.php', ['course' => $id]);
 $title = get_string('checkpackage', 'xapitrail');
 $PAGE->set_url($url);
@@ -41,6 +53,7 @@ if ($data = $form->get_data()) {
 echo $OUTPUT->header();
 echo $OUTPUT->heading($title);
 echo html_writer::tag('p', get_string('checkpurpose', 'xapitrail'));
+echo html_writer::tag('p', html_writer::link(new moodle_url($url, ['sample' => 1]), get_string('downloadsample', 'xapitrail')));
 if ($error !== null) {
     echo $OUTPUT->notification($error, 'error');
 } else if ($info !== null) {

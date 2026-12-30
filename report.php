@@ -98,12 +98,17 @@ if ($learnerid) {
 }
 $table = new html_table();
 $table->head = $head;
+$page = min($page, max(0, (int) ceil($counts[$status] / 50) - 1));
 foreach ($DB->get_records_sql($sql, $params, $page * 50, 50) as $row) {
     $cells = array_map('s', $formatrow($row));
     $cells[0] = html_writer::link(new moodle_url($url, ['learnerid' => $row->id, 'page' => $page]), $cells[0]);
     $table->data[] = $cells;
 }
-echo html_writer::table($table);
+if ($table->data) {
+    echo html_writer::table($table);
+} else {
+    echo html_writer::tag('p', get_string('emptyreport', 'xapitrail'));
+}
 echo $OUTPUT->paging_bar($counts[$status], $page, 50, $url);
 echo $OUTPUT->single_button(new moodle_url($url, ['download' => 1]), get_string('downloadcsv', 'xapitrail'), 'post');
 echo $OUTPUT->footer();

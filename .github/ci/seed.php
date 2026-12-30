@@ -63,6 +63,13 @@ $activity = add_moduleinfo((object) ['modulename' => 'xapitrail',
     'package' => $draft, 'groupmode' => SEPARATEGROUPS, 'section' => 0, 'visible' => 1, 'completion' => COMPLETION_TRACKING_AUTOMATIC,
     'completionresult' => 1, 'completionview' => 0, 'completiongradeitemnumber' => '', 'completionexpected' => 0], $course);
 $trainer = $DB->get_record('user', ['username' => 'trainer'], '*', MUST_EXIST);
+if (getenv('TRAIL_INSTALL') === 'upgrade') {
+    $prior = $DB->insert_record('xapitrail_attempt', ['trailid' => $activity->instance, 'userid' => get_admin()->id,
+        'registration' => \core\uuid::generate(), 'timecreated' => 100, 'timemodified' => 100]);
+    $DB->insert_record('xapitrail_state', ['attemptid' => $prior, 'activityiri' => 'urn:example:practice',
+        'stateid' => 'place', 'statekey' => hash('sha256', "urn:example:practice\0place"),
+        'mediatype' => 'text/plain', 'document' => base64_encode('page 2'), 'timemodified' => 200]);
+}
 \core\session\manager::set_user($trainer);
 $draft = file_get_unused_draft_itemid();
 get_file_storage()->create_file_from_pathname(['contextid' => context_user::instance($trainer->id)->id,

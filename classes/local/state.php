@@ -42,7 +42,10 @@ final class state {
             return [200, $prior->mediatype, base64_decode($prior->document)];
         }
         if ($method === 'DELETE') {
-            $DB->delete_records('xapitrail_state', $key);
+            if ($prior) {
+                $DB->delete_records('xapitrail_state', $key);
+                $DB->set_field('xapitrail_attempt', 'timemodified', time(), ['id' => $attempt->id]);
+            }
             return [204, '', ''];
         }
         if (!in_array($method, ['PUT', 'POST'], true)) {
@@ -78,6 +81,7 @@ final class state {
         } else {
             $DB->insert_record('xapitrail_state', $values);
         }
+        $DB->set_field('xapitrail_attempt', 'timemodified', $values['timemodified'], ['id' => $attempt->id]);
         return [204, '', ''];
     }
 }

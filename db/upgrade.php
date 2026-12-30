@@ -18,6 +18,7 @@ defined('MOODLE_INTERNAL') || die();
  * @return bool Whether the upgrade completed.
  */
 function xmldb_xapitrail_upgrade($oldversion) {
+    global $DB;
     if ($oldversion < 2026122800) {
         // Beta 2 introduces the upgrade callback and retains the beta 1 database schema.
         upgrade_mod_savepoint(true, 2026122800, 'xapitrail');
@@ -38,6 +39,16 @@ function xmldb_xapitrail_upgrade($oldversion) {
     }
     if ($oldversion < 2026123000) {
         upgrade_mod_savepoint(true, 2026123000, 'xapitrail');
+    }
+    if ($oldversion < 2026123001) {
+        // Earlier builds recorded checkpoint times separately from the timestamp shown in reports.
+        $DB->execute("UPDATE {xapitrail_attempt}
+                         SET timemodified = (SELECT MAX(s.timemodified) FROM {xapitrail_state} s
+                                              WHERE s.attemptid = {xapitrail_attempt}.id)
+                       WHERE EXISTS (SELECT 1 FROM {xapitrail_state} s
+                                      WHERE s.attemptid = {xapitrail_attempt}.id
+                                            AND s.timemodified > {xapitrail_attempt}.timemodified)");
+        upgrade_mod_savepoint(true, 2026123001, 'xapitrail');
     }
 
     return true;

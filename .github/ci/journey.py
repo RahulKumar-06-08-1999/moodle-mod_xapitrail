@@ -31,10 +31,13 @@ def login(browser, name):
 
 
 def upload_first_activity(trainer, learner):
-    sample = Path(os.environ["RUNNER_TEMP"]) / "practice-handover.zip"
-    with zipfile.ZipFile(sample, "w") as archive:
-        for asset in sorted((Path(os.environ["TRAIL_WEBROOT"]) / "mod/xapitrail/examples/handover").iterdir()):
-            archive.write(asset, asset.name)
+    trainer.goto(f"{root}/mod/xapitrail/check.php?course={fixture['course']}")
+    with trainer.expect_download() as download:
+        trainer.get_by_role("link", name="Download the shift-handover practice ZIP").click()
+    sample = Path(os.environ["RUNNER_TEMP"]) / download.value.suggested_filename
+    download.value.save_as(sample)
+    with zipfile.ZipFile(sample) as archive:
+        assert set(archive.namelist()) == {"index.html", "lesson.js", "tincan.xml"}
     trainer.goto(f"{root}/course/modedit.php?add=xapitrail&course={fixture['course']}&section=0")
     trainer.locator("#id_name").fill("My first handover")
     trainer.locator(".fp-btn-choose").click()
@@ -117,6 +120,8 @@ with sync_playwright() as chromium:
         with open(filtered.value.path(), encoding="utf-8-sig") as file:
             rows = list(csv.reader(file))
         assert len(rows) == 2 and "Casey Park" in rows[1]
+        trainer.get_by_role("link", name="Completed (0)", exact=True).click()
+        expect(trainer.get_by_text("No learners match the selected group and status.", exact=False)).to_be_visible()
         tutor = login(browser, "grouptutor")
         tutor.get_by_role("link", name="Learner progress").click()
         expect(tutor.get_by_role("link", name="Alex Morgan")).to_be_visible()
