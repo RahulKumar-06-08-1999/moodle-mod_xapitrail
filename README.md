@@ -56,7 +56,8 @@ Open **xAPI Trail help** from an activity or the package checker for an in-cours
 | Did my checkpoint reach Moodle? | Open **What has Moodle recorded?** on the activity page. The number of stored resume documents tells you whether any state remains. Relaunch the package to check that it restores the right place. |
 | I finished a question. Why does the activity still say *In progress*? | Read the recorded outcome and number of accepted statements. Question-level results and saved state can exist before the package sends a completion or pass for the root activity. Check the package completion trigger and the Moodle activity completion setting. |
 | Is a blank score the same as zero? | A blank report cell means Moodle has not received a scaled score for the root activity. An explicit zero appears as zero. The score is the latest received value. |
-| Who needs a follow-up? | In **Learner progress**, select a group and a status. Select a participant to inspect their tracking details. **Download CSV** exports the same filtered roster across all pages. **Passed** takes precedence over **Completed** in the status counts. |
+| Who needs a follow-up? | In **Learner progress**, select a group and a status. Search by first or last name, then select a participant to inspect their tracking details. **Download CSV** exports matching learners across all pages. **Passed** takes precedence over **Completed** in the status counts. |
+| How can I reuse a course for the next group? | Back up any records you need first. In Moodle's **Reset course** form, expand **xAPI Trail** and select the option to delete learner progress. It starts unchecked. A reset with this option permanently removes registrations, scores, checkpoints and receipts for all xAPI Trail activities in this course. Activities and package files remain. Select Moodle's separate completion reset option if needed. |
 | What can I share with a maintainer? | As a course author, try the package on your own registration and choose **Download my test summary (JSON)**. The file contains plugin and Moodle versions, recorded outcomes, counts and the scaled score. It omits names, account identifiers, URLs, answers and resume contents. |
 | Can this show every slide visited or answer given? | Tracking retains statement receipts and aggregate outcomes. A historical click-by-click or question-level report cannot be reconstructed from those receipts. |
 
@@ -67,6 +68,7 @@ The bundled shift-handover course has a reproducible test covering package inspe
 | Export | Evidence |
 | --- | --- |
 | Bundled Tin Can shift-handover ZIP | See the acceptance run for the release commit. Source is in `examples/handover`. |
+| [Independent Tin Can example](https://github.com/jerry42/xapi-package/tree/0c18e1479136b0a5fbd5fb18de75b32310e7629e) | The browser test configures a local lesson and activity ID and uses the example's TinCanJS library to save and recover a checkpoint, then send completion. This fixture runs only on disposable test sites. |
 | Storyline 360, Rise 360, Adobe Captivate | Publisher-specific exports await testing. Check each export and completion setting separately. |
 | SCORM or cmi5 | The checker recognises their common manifests and provides guidance. The player accepts the single-activity Tin Can profile described below. |
 

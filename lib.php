@@ -64,6 +64,34 @@ function xapitrail_delete_instance($id) {
     return true;
 }
 
+/** Let course managers decide whether to clear xAPI records when reusing a course. */
+function xapitrail_reset_course_form_definition(&$mform) {
+    $mform->addElement('header', 'xapitrailheader', get_string('modulenameplural', 'xapitrail'));
+    $mform->addElement('advcheckbox', 'reset_xapitrail', get_string('resetprogress', 'xapitrail'));
+    $mform->addHelpButton('reset_xapitrail', 'resetprogress', 'xapitrail');
+}
+
+/** Preserve progress until the course manager explicitly selects it. */
+function xapitrail_reset_course_form_defaults($course) {
+    return ['reset_xapitrail' => 0];
+}
+
+/** Moodle handles course and activity completion records through its separate reset option. */
+function xapitrail_reset_userdata($data) {
+    global $DB;
+    if (empty($data->reset_xapitrail)) {
+        return [];
+    }
+    $transaction = $DB->start_delegated_transaction();
+    $ids = $DB->get_fieldset_select('xapitrail', 'id', 'course = ?', [$data->courseid]);
+    foreach ($ids as $id) {
+        \mod_xapitrail\local\progress::erase((int) $id);
+    }
+    $transaction->allow_commit();
+    return [['component' => get_string('modulenameplural', 'xapitrail'),
+        'item' => get_string('resetprogress', 'xapitrail'), 'error' => false]];
+}
+
 /** Cache the intro and selected completion rule on the course page. */
 function xapitrail_get_coursemodule_info($cm) {
     global $DB;

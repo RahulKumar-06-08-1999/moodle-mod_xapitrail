@@ -44,7 +44,10 @@ try {
         $reply = [200, 'application/json', '{"version":["1.0.3"]}'];
     } else {
         $reply = progress::locked($cm->instance, $USER->id, static function() use ($DB, $cm, $USER, $resource, $method, $body) {
-            $attempt = $DB->get_record('xapitrail_attempt', ['trailid' => $cm->instance, 'userid' => $USER->id], '*', MUST_EXIST);
+            $attempt = $DB->get_record('xapitrail_attempt', ['trailid' => $cm->instance, 'userid' => $USER->id]);
+            if (!$attempt) {
+                throw new protocol_error('This registration has ended. Reopen the activity from Moodle.', 409);
+            }
             if ($resource === 'activities/state') {
                 $actor = json_decode(optional_param('agent', '', PARAM_RAW), true);
                 $reg = optional_param('registration', $attempt->registration, PARAM_RAW);

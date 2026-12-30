@@ -26,6 +26,10 @@ if (!array_key_exists($status, $filters)) {
     $status = 'all';
 }
 $url = new moodle_url('/mod/xapitrail/report.php', ['id' => $id, 'status' => $status]);
+$search = trim(optional_param('search', '', PARAM_TEXT));
+if ($search !== '') {
+    $url->param('search', $search);
+}
 $PAGE->set_url($url);
 $title = get_string('report', 'xapitrail');
 $PAGE->set_title($title);
@@ -40,6 +44,11 @@ $from = " FROM {user} u JOIN ($enrolled) e ON e.id = u.id
      LEFT JOIN {xapitrail_attempt} a ON a.userid = u.id AND a.trailid = :trail";
 $params['trail'] = $cm->instance;
 $from .= ($restricted && (!$group || !isset($allowed[$group]))) ? ' WHERE 1 = 0' : ' WHERE 1 = 1';
+if ($search !== '') {
+    $fullname = $DB->sql_fullname('u.firstname', 'u.lastname');
+    $from .= ' AND ' . $DB->sql_like($fullname, ':learnername', false);
+    $params['learnername'] = '%' . $DB->sql_like_escape($search) . '%';
+}
 $scope = $from;
 if ($filters[$status] !== '') {
     $from .= ' AND ' . $filters[$status];
@@ -69,7 +78,21 @@ echo $OUTPUT->header();
 echo $OUTPUT->heading($title);
 groups_print_activity_menu($cm, $url);
 $url->param('group', $group);
-// Count the entire visible roster, including learners without a registration.
+$label = get_string('findlearner', 'xapitrail');
+echo html_writer::start_tag('form', ['method' => 'get', 'action' => $url->out_omit_querystring(),
+    'role' => 'search', 'aria-label' => $label, 'class' => 'mb-3']);
+echo html_writer::input_hidden_params($url, ['search']);
+echo html_writer::label($label, 'xapitrail-search');
+echo html_writer::empty_tag('input', ['type' => 'search', 'class' => 'form-control mb-2', 'name' => 'search',
+    'id' => 'xapitrail-search', 'value' => $search]);
+echo html_writer::tag('button', get_string('search'), ['type' => 'submit', 'class' => 'btn btn-secondary']);
+if ($search !== '') {
+    $clear = new moodle_url($url);
+    $clear->remove_params('search');
+    echo ' ' . html_writer::link($clear, get_string('clearsearch', 'xapitrail'));
+}
+echo html_writer::end_tag('form');
+// Count only matching learners in the permitted roster, including those without a registration.
 $counts = ['all' => 0, 'notstarted' => 0, 'inprogress' => 0, 'completed' => 0, 'passed' => 0];
 $stage = 'CASE WHEN a.id IS NULL THEN 0 WHEN a.passed = 1 THEN 3 WHEN a.completed = 1 THEN 2 ELSE 1 END';
 $stages = ['notstarted', 'inprogress', 'completed', 'passed'];
@@ -107,7 +130,7 @@ foreach ($DB->get_records_sql($sql, $params, $page * 50, 50) as $row) {
 if ($table->data) {
     echo html_writer::table($table);
 } else {
-    echo html_writer::tag('p', get_string('emptyreport', 'xapitrail'));
+    echo html_writer::tag('p', get_string($search === '' ? 'emptyreport' : 'emptysearch', 'xapitrail'));
 }
 echo $OUTPUT->paging_bar($counts[$status], $page, 50, $url);
 echo $OUTPUT->single_button(new moodle_url($url, ['download' => 1]), get_string('downloadcsv', 'xapitrail'), 'post');

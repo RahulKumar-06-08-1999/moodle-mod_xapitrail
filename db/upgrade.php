@@ -51,5 +51,8 @@ function xmldb_xapitrail_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026123001, 'xapitrail');
     }
 
+    if ($oldversion < 2026123002) {
+        upgrade_mod_savepoint(true, 2026123002, 'xapitrail');
+    }
     return true;
 }

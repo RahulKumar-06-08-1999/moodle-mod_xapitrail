@@ -91,3 +91,27 @@ foreach (['xapitrail_receipt', 'xapitrail_state'] as $table) {
     $check(!$DB->record_exists($table, ['attemptid' => $attempt->id]), 'Privacy erasure left a dependent record.');
 }
 echo "Completion, duplication and learner erasure passed.\n";
+
+// The independent upload still has a statement receipt and checkpoint after the first activity's privacy test.
+$external = $DB->get_field('xapitrail', 'id', ['course' => $course->id, 'name' => 'Independent course'], MUST_EXIST);
+$where = ['trailid' => $external, 'userid' => $learner->id];
+$saved = $DB->get_record('xapitrail_attempt', $where, '*', MUST_EXIST);
+foreach (['xapitrail_receipt', 'xapitrail_state'] as $table) {
+    $check($DB->record_exists($table, ['attemptid' => $saved->id]), 'Missing reset fixture in ' . $table);
+}
+reset_course_userdata((object) ['id' => $course->id, 'reset_xapitrail' => 0]);
+$check($DB->record_exists('xapitrail_attempt', ['id' => $saved->id]), 'Reset discarded progress without consent.');
+$othercourse = create_course((object) ['category' => $course->category, 'fullname' => 'Other course', 'shortname' => 'other']);
+reset_course_userdata((object) ['id' => $othercourse->id, 'reset_xapitrail' => 1]);
+$check($DB->record_exists('xapitrail_attempt', ['id' => $saved->id]), 'Reset affected another course.');
+reset_course_userdata((object) ['id' => $course->id, 'reset_xapitrail' => 1, 'reset_completion' => 1]);
+$check(!$DB->record_exists_sql('SELECT 1 FROM {xapitrail_attempt} a JOIN {xapitrail} x ON x.id = a.trailid
+    WHERE x.course = ?', [$course->id]), 'Course reset left registrations.');
+foreach (['xapitrail_receipt', 'xapitrail_state'] as $table) {
+    $check(!$DB->record_exists($table, ['attemptid' => $saved->id]), 'Reset left a dependent record.');
+}
+$check(get_file_storage()->file_exists($context->id, 'mod_xapitrail', 'content', 0, '/', 'index.html'),
+    'Reset removed course content.');
+$fresh = \mod_xapitrail\local\progress::launch($external, $learner->id);
+$check($fresh->registration !== $saved->registration && !$fresh->completed, 'Could not start fresh after reset.');
+echo "Optional course reset, retained content and fresh registration passed.\n";
