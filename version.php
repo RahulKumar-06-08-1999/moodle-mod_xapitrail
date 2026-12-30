@@ -12,7 +12,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'mod_xapitrail';
-$plugin->version = 2026122900;
+$plugin->version = 2026123000;
 $plugin->requires = 2024100700;
 $plugin->maturity = MATURITY_BETA;
 $plugin->release = '0.0.1-beta';

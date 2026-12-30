@@ -130,3 +130,26 @@ jobs:
           name: xapitrail-install-package
           path: ${{ runner.temp }}/xapitrail.zip
           if-no-files-found: error
+
+  publish-beta:
+    needs: acceptance
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !inputs.publiczips
+    runs-on: ubuntu-24.04
+    environment: MOODLE_MARKETPLACE_TOKEN
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: publish-rolling-beta
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - name: Promote the tested install ZIP to the existing GitHub beta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/ci/publish_beta.py github mod_xapitrail xapitrail-0.0.1-beta.zip
+      - name: Submit the verified public ZIP to Moodle Marketplace
+        env:
+          MARKETPLACE_TOKEN: ${{ secrets.MOODLE_MARKETPLACE_TOKEN }}
+        run: python3 .github/ci/publish_beta.py marketplace mod_xapitrail xapitrail-0.0.1-beta.zip
