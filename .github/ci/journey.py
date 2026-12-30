@@ -178,6 +178,7 @@ def run_journey(chromium):
         expect(overview).to_contain_text("100.0% (reported for 1 of 2)")
         expect(overview).to_contain_text("No data reported")
         expect(trainer.get_by_role("row").filter(has_text="Taylor Fox")).to_have_count(0)
+        trainer.locator(".xapitrail-overview").evaluate("el => el.scrollIntoView({block: 'center'})")
         trainer.screenshot(path=out / "trainer-report.png")
         with trainer.expect_download() as event:
             trainer.get_by_role("button", name="Download CSV").click()

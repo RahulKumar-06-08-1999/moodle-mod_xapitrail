@@ -121,9 +121,15 @@ def run(browser, name):
                 break
             learner.wait_for_timeout(1200)
         if name == "Rise":
-            for _ in range(20):
+            slides = learner.locator(".blocks-slide-indicator__button")
+            for i in range(min(slides.count(), 50)):
+                slide = slides.nth(i)
+                if slide.is_visible() and slide.is_enabled():
+                    slide.click(timeout=4000)
+                    learner.wait_for_timeout(900)
                 learner.mouse.wheel(0, 800)
-                learner.wait_for_timeout(220)
+                learner.wait_for_timeout(350)
+            print("Rise slide indicators", slides.count())
         if name == "Captivate":
             learner.wait_for_timeout(9500)
             for _ in range(3):

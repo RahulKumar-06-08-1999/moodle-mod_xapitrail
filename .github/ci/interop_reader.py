@@ -40,17 +40,28 @@ def read_log():
 
 
 def listen(control, phrase, key=None):
+    subprocess.run(["xdotool", "key", "Control_L"], check=True)
+    page.wait_for_timeout(400)
     offset = len(read_log())
     if key:
         subprocess.run(["xdotool", "key", key], check=True)
     else:
         control.focus()
-    for _ in range(22):
-        time.sleep(.25)
+    for tick in range(32):
+        if tick == 9:
+            # Orca's desktop Where Am I command repeats the name of the focused control.
+            subprocess.run(["xdotool", "key", "KP_Enter"], check=True)
+        if tick == 19:
+            control.blur()
+            page.wait_for_timeout(300)
+            control.focus()
+        page.wait_for_timeout(250)
         events = [s.split("SPEECH OUTPUT:", 1)[1] for s in read_log()[offset:].splitlines() if "SPEECH OUTPUT:" in s]
-        if any(phrase.casefold() in event.casefold() for event in events):
-            print("Orca speech confirmed:", phrase, "via", key or "focus")
+        if (control.evaluate("el => el === document.activeElement") and
+                any(phrase.casefold() in event.casefold() for event in events)):
+            print("Orca speech confirmed:", phrase, "via", (key or "focus") if tick < 9 else "repeat or refocus")
             return True
+    print("Orca words:", [e[:80] for e in events[-5:] if not re.search("http|token|sesskey|password|secret|[a-z0-9]{25,}", e, re.I)])
     print("No speech match:", phrase, "events", len(events), "log bytes", log.stat().st_size if log.exists() else 0,
           "process", reader.poll(), "control focused", control.evaluate("el => el === document.activeElement"))
     return False
@@ -75,11 +86,15 @@ with sync_playwright() as pw:
         page.wait_for_load_state("networkidle")
         subprocess.run(["xdotool", "search", "--onlyvisible", "--class", "firefox", "windowactivate", "--sync"],
                        timeout=8, check=False)
-        time.sleep(3)
+        page.wait_for_timeout(5500)
+        subprocess.run(["xdotool", "key", "Control_L"], check=True)
+        page.locator("#xapitrail-search").focus()
+        page.wait_for_timeout(1400)
         checks = []
         menu = page.locator(".ms-mode summary")
         checks.append(listen(menu, "Appearance"))
-        page.keyboard.press("Enter")
+        menu.press("Enter")
+        page.locator("#ms-choice").wait_for(state="visible")
         checks.append(listen(page.locator("#ms-choice"), "Appearance", "Tab"))
         if page.locator(".ms-mode[open]").count():
             menu.press("Enter")
