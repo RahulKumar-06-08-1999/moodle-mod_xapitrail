@@ -6,11 +6,13 @@ Created and maintained by **[Rahul Kumar](https://github.com/RahulKumar-06-08-19
 
 [Download the beta](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/releases/tag/v0.0.1-beta) · [Try the shift-handover exercise](#try-the-included-course) · [Test results](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/actions/workflows/moodle.yml) · [Feedback](#feedback-and-contributions)
 
+[Try the interactive trainer report](https://rahulkumar-06-08-1999.github.io/moodle/xapi-trail/#demo) · [Installation guide and walkthrough](https://rahulkumar-06-08-1999.github.io/moodle/xapi-trail/) · [Roadmap](https://rahulkumar-06-08-1999.github.io/moodle/#roadmap)
+
 ## Beta status
 
-| As of 29 December 2026 | Current status |
+| As of 30 December 2026 | Current status |
 | --- | --- |
-| Moodle Marketplace | Submitted for review. Approval is pending. |
+| Moodle Marketplace | Automated checks passed. Human approval is pending. |
 | External use | The maintainer has received no confirmed reports of production use by other sites. |
 
 If you try a learning package, [share a compatibility result](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/issues/new?template=compatibility.yml) with the Moodle version and what happened at launch, resume and completion.
@@ -73,8 +75,12 @@ The bundled shift-handover course has a reproducible test covering package inspe
 | --- | --- |
 | Bundled Tin Can shift-handover ZIP | See the acceptance run for the release commit. Source is in `examples/handover`. |
 | [Independent Tin Can example](https://github.com/jerry42/xapi-package/tree/0c18e1479136b0a5fbd5fb18de75b32310e7629e) | The browser test configures a local lesson and activity ID and uses the example's TinCanJS library to save and recover a checkpoint, then send completion. This fixture runs only on disposable test sites. |
-| Storyline 360, Rise 360, Adobe Captivate | Publisher-specific exports await testing. Check each export and completion setting separately. |
+| Articulate Storyline 360 | The single-slide sample launched twice and reported completion. It provided no checkpoint to test resume. |
+| Articulate Rise | The player wrote state 32 times and retrieved it three times after reopening. It remained in progress. Completion still needs verification. |
+| Adobe Captivate | The sample used the alternate request format, saved state and retrieved it twice after reopening. The activity reached Completed and the sample also sent a failed statement. Passing the assessment is a separate outcome. |
 | SCORM or cmi5 | The checker recognises their common manifests and provides guidance. The player accepts the single-activity Tin Can profile described below. |
+
+The [publisher test run](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/actions/runs/52807016310) covered one public example per product on a disposable Moodle 5.2 site. The [test script](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/blob/850c1df/.github/ci/interop_publishers.py) identifies each version of the sample. State retrieval alone does not confirm where the player resumes. Test your own export settings and completion criteria.
 
 To contribute a compatibility result, open an issue with publisher and version, export settings, Moodle and plugin versions, and individual results for launch, save, resume, outcome and score. A small redistributable synthetic course lets others repeat the test. Share only samples you have permission to distribute.
 
