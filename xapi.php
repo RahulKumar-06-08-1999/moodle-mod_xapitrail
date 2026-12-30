@@ -40,10 +40,29 @@ try {
     if (strlen($body) > 1048576) {
         throw new protocol_error('Request exceeds the size limit.', 413);
     }
+    $mediatype = $_SERVER['CONTENT_TYPE'] ?? 'application/octet-stream';
+    // Some Tin Can drivers send the xAPI alternate request syntax when leaving a page.
+    // Only decode a form on this authenticated endpoint. Retain all resource and actor checks.
+    if ($method === 'POST' && strtolower(trim(explode(';', $mediatype)[0])) === 'application/x-www-form-urlencoded') {
+        $allowed = $resource === 'activities/state' ? ['PUT', 'POST', 'GET', 'DELETE'] : ['PUT', 'POST'];
+        $method = $_GET['method'] ?? '';
+        if (!in_array($method, $allowed, true) || count($_GET) !== 1) {
+            throw new protocol_error('Invalid alternate request method.', 400);
+        }
+        $form = array_change_key_case($_POST, CASE_LOWER);
+        $body = $form['content'] ?? null;
+        $mediatype = $form['content-type'] ?? 'application/octet-stream';
+        if (($body === null && in_array($method, ['PUT', 'POST'], true)) ||
+                ($body !== null && !is_string($body)) || !is_string($mediatype)) {
+            throw new protocol_error('Invalid alternate request payload.', 400);
+        }
+        $body = $body ?? '';
+    }
     if ($resource === 'about' && $method === 'GET') {
         $reply = [200, 'application/json', '{"version":["1.0.3"]}'];
     } else {
-        $reply = progress::locked($cm->instance, $USER->id, static function() use ($DB, $cm, $USER, $resource, $method, $body) {
+        $reply = progress::locked($cm->instance, $USER->id, static function() use (
+                $DB, $cm, $USER, $resource, $method, $body, $mediatype) {
             $attempt = $DB->get_record('xapitrail_attempt', ['trailid' => $cm->instance, 'userid' => $USER->id]);
             if (!$attempt) {
                 throw new protocol_error('This registration has ended. Reopen the activity from Moodle.', 409);
@@ -55,7 +74,7 @@ try {
                     throw new protocol_error('Agent or registration does not match this launch.', 403);
                 }
                 return state::request($method, $attempt, optional_param('activityId', '', PARAM_RAW),
-                    optional_param('stateId', null, PARAM_RAW), $body, $_SERVER['CONTENT_TYPE'] ?? 'application/octet-stream');
+                    optional_param('stateId', null, PARAM_RAW), $body, $mediatype);
             }
             if ($resource !== 'statements' || !in_array($method, ['POST', 'PUT'], true)) {
                 throw new protocol_error('Unsupported operation.', 405);

@@ -99,11 +99,30 @@ def independent_course(trainer, learner):
         activity: new TinCan.Activity({id: activity_id}), agent: new TinCan.Agent(actor),
         registration, callback: (err, state) => resolve(!err && state ? state.contents.page : null)
     }))""") == 3, "TinCanJS could not restore the checkpoint"
+    # Exercise a form-wrapped PUT and verify registration isolation before sending a timed outcome.
+    assert learner.evaluate("""async () => {
+        const put = async reg => (await fetch(endpoint + 'activities/state?method=PUT', {
+            method: 'POST', body: new URLSearchParams({activityId: activity_id, agent: JSON.stringify(actor),
+                registration: reg, stateId: 'place', 'Content-Type': 'application/json', content: '{"page":4}'})
+        })).status;
+        const read = await put(registration);
+        const blocked = await put('wrong-registration');
+        completionStatement.result.duration = 'PT2M5.4S';
+        return [read, blocked];
+    }""") == [204, 403]
     with learner.expect_response(lambda r: "/statements" in r.url and r.request.method in ("PUT", "POST")) as reply:
         finish.click()
     assert reply.value.status in (200, 204), reply.value.status
     learner.goto(activity)
     expect(learner.get_by_text("Your progress: Completed", exact=False)).to_be_visible()
+    expect(learner.get_by_text("Latest package duration in seconds: 125")).to_be_visible()
+    trainer.get_by_role("link", name="Learner progress").click()
+    expect(trainer.locator(".xapitrail-overview")).to_contain_text("reported for 1 of 2")
+    with trainer.expect_download() as event:
+        trainer.get_by_role("button", name="Download CSV").click()
+    with open(event.value.path(), encoding="utf-8-sig") as file:
+        rows = list(csv.DictReader(file))
+    assert sorted(row["Reported duration (seconds)"] for row in rows) == ["", "125"]
 
 
 def run_journey(chromium):
@@ -154,6 +173,10 @@ def run_journey(chromium):
         trainer.get_by_role("link", name="Learner progress").click()
         expect(trainer.get_by_role("row").filter(has_text="Alex Morgan")).to_contain_text("Passed")
         expect(trainer.get_by_role("row").filter(has_text="Casey Park")).to_contain_text("Not started")
+        overview = trainer.locator(".xapitrail-overview")
+        expect(overview).to_contain_text("1 of 2 (50.0%)")
+        expect(overview).to_contain_text("100.0% (reported for 1 of 2)")
+        expect(overview).to_contain_text("No data reported")
         expect(trainer.get_by_role("row").filter(has_text="Taylor Fox")).to_have_count(0)
         trainer.screenshot(path=out / "trainer-report.png")
         with trainer.expect_download() as event:
@@ -166,6 +189,7 @@ def run_journey(chromium):
         search.fill("mOrGaN")
         search.press("Enter")
         expect(trainer.get_by_role("link", name="All (1)", exact=True)).to_be_visible()
+        expect(overview).to_contain_text("1 of 1 (100.0%)")
         expect(trainer.get_by_role("link", name="Casey Park")).to_have_count(0)
         with trainer.expect_download() as matches:
             trainer.get_by_role("button", name="Download CSV").click()
@@ -198,6 +222,7 @@ def run_journey(chromium):
         tutor.locator("#xapitrail-search").fill("Casey")
         tutor.locator("#xapitrail-search").press("Enter")
         expect(tutor.get_by_text("No matching learners in this view.", exact=False)).to_be_visible()
+        expect(tutor.locator(".xapitrail-overview")).to_have_count(0)
         expect(tutor.get_by_text("Casey Park")).to_have_count(0)
         tutor.goto(f"{root}/mod/xapitrail/report.php?id={cmid}&learnerid={fixture['other']}")
         expect(tutor.get_by_text("This participant is outside the selected report view.")).to_be_visible()

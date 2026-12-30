@@ -48,6 +48,10 @@ Download the plugin ZIP from the [releases page](https://github.com/RahulKumar-0
 
 ## Questions you can answer in Moodle
 
+**How is my group doing?** Open **Learner progress**. The summary follows your group, name and status filters across all pages. It shows the share who completed or passed, average scaled score and average reported duration. Each average gives its own sample size. A reported zero counts and an absent value stays blank. CSV contains the individual durations in seconds.
+
+The package controls the meaning of time. xAPI Trail keeps the latest root activity duration in whole seconds, including zero. It accepts fixed-length days, hours, minutes and seconds. A duration may describe just one session. Time spent with a tab open, calendar months or years, and individual question durations do not contribute to the average.
+
 Open **xAPI Trail help** from an activity or the package checker for an in-course guide covering common questions.
 
 | Question | Where to look |
@@ -93,6 +97,8 @@ Only a root activity statement can mark the Moodle activity completed or passed.
 The module implements Moodle privacy export and deletion. Course backups can include learner progress when user information is enabled. Backups without users include activity settings and package assets. Package authors control their course content and any external resources it loads.
 
 ## Feedback and contributions
+
+[Share an independent site trial](https://github.com/RahulKumar-06-08-1999/moodle-mod_xapitrail/issues/new?template=site-trial.yml). Mention the Moodle build and export tool, and whether you could start, resume and complete the lesson. Reporting is voluntary and public. Omit site addresses, learner data and private packages.
 
 | What you want to share | How to reach Rahul Kumar |
 | --- | --- |

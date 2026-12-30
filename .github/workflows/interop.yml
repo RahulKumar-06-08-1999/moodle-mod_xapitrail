@@ -63,7 +63,10 @@ jobs:
           php -S 127.0.0.1:8000 -t "$TRAIL_WEBROOT" > "$RUNNER_TEMP/reader-web.log" 2>&1 &
           pid=$!
           trap 'kill "$pid"' EXIT
-          dbus-run-session -- xvfb-run -a python plugin/.github/ci/interop_reader.py
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/orca-runtime"
+          mkdir -m 700 "$XDG_RUNTIME_DIR"
+          playwright install firefox
+          xvfb-run -a dbus-run-session -- python plugin/.github/ci/interop_reader.py
       - name: Launch pinned publisher samples without redistributing them
         run: |
           set -eu

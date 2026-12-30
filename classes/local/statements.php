@@ -26,6 +26,18 @@ final class statements {
             ($actor['account']['name'] ?? null) === $expected['account']['name'];
     }
 
+    /** Convert fixed-length xAPI durations to whole seconds without guessing calendar month lengths. */
+    public static function duration_seconds($value): ?int {
+        if (!is_string($value) || strlen($value) > 64 || !preg_match(
+                '/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/D', $value, $parts)
+                || $value === 'P' || str_ends_with($value, 'T')) {
+            return null;
+        }
+        $total = ((float) ($parts[1] ?? 0) * DAYSECS) + ((float) ($parts[2] ?? 0) * HOURSECS)
+            + ((float) ($parts[3] ?? 0) * MINSECS) + (float) ($parts[4] ?? 0);
+        return $total <= 2147483647 ? (int) round($total) : null;
+    }
+
     /** Only the manifest's root activity is eligible to update the outcome. */
     public static function outcome(array $statement, string $root, \stdClass $attempt, array $actor): array {
         $verb = $statement['verb']['id'] ?? null;
@@ -46,6 +58,10 @@ final class statements {
             throw new protocol_error('Invalid result.', 400);
         }
         $changes = [];
+        $duration = self::duration_seconds($result['duration'] ?? null);
+        if ($duration !== null) {
+            $changes['durationsecs'] = $duration;
+        }
         if (($result['completion'] ?? false) === true || $verb === 'http://adlnet.gov/expapi/verbs/completed') {
             $changes['completed'] = 1;
         }

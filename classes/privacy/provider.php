@@ -24,7 +24,8 @@ class provider implements \core_privacy\local\metadata\provider,
         \core_privacy\local\request\plugin\provider, \core_privacy\local\request\core_userlist_provider {
     public static function get_metadata(collection $collection): collection {
         $tables = [
-            'xapitrail_attempt' => ['trailid', 'userid', 'registration', 'completed', 'passed', 'score', 'timecreated', 'timemodified'],
+            'xapitrail_attempt' => ['trailid', 'userid', 'registration', 'completed', 'passed', 'score',
+                'durationsecs', 'timecreated', 'timemodified'],
             'xapitrail_receipt' => ['attemptid', 'statementid', 'digest'],
             'xapitrail_state' => ['attemptid', 'statekey', 'activityiri', 'stateid', 'mediatype', 'document', 'timemodified'],
         ];

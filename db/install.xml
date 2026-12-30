@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="mod/xapitrail/db" VERSION="20261227" COMMENT="xAPI Trail" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd">
+<XMLDB PATH="mod/xapitrail/db" VERSION="20261230" COMMENT="xAPI Trail" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd">
   <TABLES>
     <TABLE NAME="xapitrail" COMMENT="Activity configuration and immutable package metadata">
       <FIELDS>
@@ -29,6 +29,7 @@
         <FIELD NAME="completed" TYPE="int" LENGTH="1" NOTNULL="true" SEQUENCE="false" DEFAULT="0"/>
         <FIELD NAME="passed" TYPE="int" LENGTH="1" NOTNULL="true" SEQUENCE="false" DEFAULT="0"/>
         <FIELD NAME="score" TYPE="number" LENGTH="8" DECIMALS="4" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="durationsecs" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Latest root activity duration in seconds"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
       </FIELDS>

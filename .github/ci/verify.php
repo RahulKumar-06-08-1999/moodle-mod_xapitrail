@@ -50,6 +50,11 @@ foreach (['imsmanifest.xml' => 'checkims', 'cmi5.xml' => 'checkcmi5', 'notes.txt
     }
 }
 $evidence = \mod_xapitrail\local\evidence::snapshot($attempt);
+foreach (['PT0S' => 0, 'PT1H2M3.6S' => 3724, 'P1DT2H' => 93600, 'P1M' => null, 'PT' => null,
+        'PT-1S' => null, 'P99999999D' => null, 'P1DT' => null] as $duration => $expected) {
+    $check(\mod_xapitrail\local\statements::duration_seconds($duration) === $expected, 'Invalid duration handling.');
+}
+$check($attempt->durationsecs === null, 'Missing duration was replaced by a value.');
 if (getenv('TRAIL_INSTALL') === 'upgrade') {
     $prior = $DB->get_field('xapitrail_attempt', 'timemodified',
         ['trailid' => $cm->instance, 'userid' => get_admin()->id], MUST_EXIST);

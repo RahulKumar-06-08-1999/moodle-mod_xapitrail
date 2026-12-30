@@ -7,7 +7,7 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 from urllib.request import urlopen
 from zipfile import ZipFile, ZIP_DEFLATED
 
@@ -49,6 +49,11 @@ def local_only(route):
 
 def try_player(page):
     for frame in page.frames:
+        start = frame.get_by_text(re.compile(r"^(start course|start lesson|begin course|resume course|play|start)$", re.I)).first
+        if start.is_visible():
+            start.click(timeout=3500)
+            print("Activated start control")
+            return True
         for label in ["play", "play button", "resume", "start course", "start", "continue", "next", "next slide",
                       "next lesson", "finish", "submit", "exit course", "start learning"]:
             for role in ["button", "link"]:
@@ -69,13 +74,23 @@ def run(browser, name):
         if "/mod/xapitrail/xapi.php/" in parts.path:
             kind = parts.path.rstrip("/").rsplit("/", 1)[-1]
             request = r.request
-            if kind == "statements" and request.post_data:
-                batch = json.loads(request.post_data)
+            data = request.post_data or ""
+            method = request.method
+            if "method=" in parts.query:
+                method = parse_qs(parts.query)["method"][0]
+                data = parse_qs(data).get("content", [""])[0]
+                responses[("alternate", method, r.status)] += 1
+            if kind == "statements" and data:
+                try:
+                    batch = json.loads(data)
+                except ValueError:
+                    errors[("statement encoding", request.headers.get("content-type"))] += 1
+                    return
                 for s in batch if isinstance(batch, list) else [batch]:
                     verb = s.get("verb", {}).get("id", "").split("/")[-1]
                     if re.fullmatch("[A-Za-z-]{1,40}", verb):
                         responses[("verb", verb, r.status)] += 1
-            responses[(kind, request.method, r.status)] += 1
+            responses[(kind, method, r.status)] += 1
         elif r.status >= 400:
             errors[(r.request.resource_type, r.status)] += 1
 
@@ -91,6 +106,8 @@ def run(browser, name):
         print(name, "launched", "/pluginfile.php/" in learner.url, "frames", len(learner.frames))
         for _ in range(5):
             if not try_player(learner):
+                print(name, "controls", learner.evaluate("""() => Array.from(document.querySelectorAll(
+                    'button,a,[role="button"]')).filter(el=>el.offsetWidth).map(el=>el.className?.toString().slice(0,55)).slice(0,15)"""))
                 break
             learner.wait_for_timeout(1200)
         learner.goto(activity)
@@ -100,6 +117,9 @@ def run(browser, name):
         status = learner.get_by_text(re.compile("^Your progress:")).first.inner_text()
         print(name, status)
         assert responses[("statements", "PUT", 204)] + responses[("statements", "POST", 200)] > 0
+        assert not any(code >= 400 and not (kind == "state" and method == "GET" and code == 404)
+                       for (kind, method, code) in responses)
+        assert not errors
     finally:
         print(name, "tracking", dict(responses), "resources", dict(errors))
         learner.context.close()

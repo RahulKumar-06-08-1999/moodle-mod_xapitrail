@@ -18,7 +18,7 @@ class backup_xapitrail_activity_structure_step extends backup_activity_structure
             ['name', 'intro', 'introformat', 'activityiri', 'launchpath', 'completionresult', 'timemodified']);
         $attempts = new backup_nested_element('attempts');
         $attempt = new backup_nested_element('attempt', ['id'],
-            ['userid', 'registration', 'completed', 'passed', 'score', 'timecreated', 'timemodified']);
+            ['userid', 'registration', 'completed', 'passed', 'score', 'durationsecs', 'timecreated', 'timemodified']);
         $receipt = new backup_nested_element('receipt', ['id'], ['statementid', 'digest']);
         $state = new backup_nested_element('state', ['id'],
             ['statekey', 'activityiri', 'stateid', 'mediatype', 'document', 'timemodified']);

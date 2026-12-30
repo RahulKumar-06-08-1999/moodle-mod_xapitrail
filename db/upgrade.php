@@ -54,5 +54,14 @@ function xmldb_xapitrail_upgrade($oldversion) {
     if ($oldversion < 2026123002) {
         upgrade_mod_savepoint(true, 2026123002, 'xapitrail');
     }
+    if ($oldversion < 2026123003) {
+        $dbman = $DB->get_manager();
+        $table = new xmldb_table('xapitrail_attempt');
+        $field = new xmldb_field('durationsecs', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'score');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_mod_savepoint(true, 2026123003, 'xapitrail');
+    }
     return true;
 }

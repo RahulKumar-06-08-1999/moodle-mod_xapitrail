@@ -53,12 +53,14 @@ $scope = $from;
 if ($filters[$status] !== '') {
     $from .= ' AND ' . $filters[$status];
 }
-$sql = "SELECT u.id $names, a.id AS attemptid, a.completed, a.passed, a.score, a.timemodified" . $from .
+$sql = "SELECT u.id $names, a.id AS attemptid, a.completed, a.passed, a.score, a.durationsecs, a.timemodified" . $from .
     ' ORDER BY u.lastname, u.firstname, u.id';
-$head = [get_string('fullname'), get_string('status'), get_string('score', 'xapitrail'), get_string('lastactivity', 'xapitrail')];
+$head = [get_string('fullname'), get_string('status'), get_string('score', 'xapitrail'),
+    get_string('durationsecs', 'xapitrail'), get_string('lastactivity', 'xapitrail')];
 $formatrow = static function($row) {
     return [fullname($row), $row->attemptid ? \mod_xapitrail\local\progress::status($row) : get_string('notstarted', 'xapitrail'),
-        $row->score === null ? '' : format_float($row->score, 1), $row->timemodified ? userdate($row->timemodified) : ''];
+        $row->score === null ? '' : format_float($row->score, 1), $row->durationsecs ?? '',
+        $row->timemodified ? userdate($row->timemodified) : ''];
 };
 if ($download) {
     require_sesskey();
@@ -107,6 +109,40 @@ foreach ($counts as $key => $count) {
         $key === $status ? ['aria-current' => 'page'] : []);
 }
 echo html_writer::tag('nav', html_writer::alist($links), ['aria-label' => get_string('filterstatus', 'xapitrail')]);
+if ($counts[$status]) {
+    // The same group, name and outcome constraints apply to every summary and export.
+    $metrics = $DB->get_record_sql("SELECT COUNT(1) AS total,
+        SUM(CASE WHEN a.completed = 1 OR a.passed = 1 THEN 1 ELSE 0 END) AS finished,
+        COUNT(a.score) AS scored, AVG(a.score) AS meanscore,
+        COUNT(a.durationsecs) AS timed, AVG(a.durationsecs) AS meantime" . $from, $params);
+    if ($metrics->total) {
+        $metrics->rate = format_float($metrics->finished * 100 / $metrics->total, 1);
+        $numbers = ['finishedrate' => get_string('finishedvalue', 'xapitrail', $metrics)];
+        foreach (['meanscore' => 'scored', 'meantime' => 'timed'] as $metric => $denominator) {
+            $count = $metrics->{$denominator};
+            if (!$count) {
+                $numbers[$metric] = get_string('unreported', 'xapitrail');
+                continue;
+            }
+            $value = $metric === 'meanscore' ? format_float((float) $metrics->$metric, 1) . '%'
+                : format_time((int) round($metrics->$metric));
+            if ($metric === 'meantime' && (int) round($metrics->$metric) === 0) {
+                $value = get_string('zeroseconds', 'xapitrail');
+            }
+            $numbers[$metric] = get_string('measuredvalue', 'xapitrail', (object) [
+                'value' => $value, 'count' => $count, 'total' => $metrics->total,
+            ]);
+        }
+        $items = '';
+        foreach ($numbers as $label => $value) {
+            $items .= html_writer::tag('div', html_writer::tag('dt', get_string($label, 'xapitrail')) .
+                html_writer::tag('dd', s($value)), ['class' => 'col-md-4']);
+        }
+        echo $OUTPUT->heading(get_string('reportoverview', 'xapitrail'), 3);
+        echo html_writer::tag('dl', $items, ['class' => 'row xapitrail-overview']);
+        echo html_writer::tag('p', get_string('durationhelp', 'xapitrail'), ['class' => 'small']);
+    }
+}
 $learnerid = optional_param('learnerid', 0, PARAM_INT);
 if ($learnerid) {
     $member = $DB->get_record_sql("SELECT u.id $names, a.id AS attemptid" . $from . ' AND u.id = :member',

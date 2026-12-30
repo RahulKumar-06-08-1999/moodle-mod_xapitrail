@@ -44,6 +44,9 @@ if ($attempt) {
     if ($attempt->score !== null) {
         echo html_writer::tag('p', get_string('yourscore', 'xapitrail', format_float($attempt->score, 1)));
     }
+    if ($attempt->durationsecs !== null) {
+        echo html_writer::tag('p', get_string('yourduration', 'xapitrail', (int) $attempt->durationsecs));
+    }
 }
 echo $OUTPUT->single_button(new moodle_url('/mod/xapitrail/launch.php', ['id' => $id]),
     get_string($attempt ? 'resume' : 'launch', 'xapitrail'), 'post');
