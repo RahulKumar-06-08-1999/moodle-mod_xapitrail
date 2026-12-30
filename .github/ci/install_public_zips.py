@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -16,7 +16,8 @@ owner = "RahulKumar-06-08-1999"
 
 def package(repo, name):
     api = f"https://api.github.com/repos/{owner}/{repo}/releases/tags/v0.0.1-beta"
-    with urlopen(api, timeout=30) as response:
+    request = Request(api, headers={"Authorization": "Bearer " + os.environ["RELEASE_METADATA_TOKEN"]})
+    with urlopen(request, timeout=30) as response:
         assets = json.load(response)["assets"]
     asset, = (item for item in assets if item["name"] == name)
     with urlopen(asset["browser_download_url"], timeout=60) as response:

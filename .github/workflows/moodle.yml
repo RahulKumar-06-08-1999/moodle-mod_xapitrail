@@ -91,6 +91,8 @@ jobs:
           php admin/cli/install.php --non-interactive --agree-license --wwwroot=http://127.0.0.1:8000 --dataroot="$RUNNER_TEMP/traildata" --dbtype=${{ matrix.database }} --dbhost=127.0.0.1 --dbname=moodle --dbuser=moodle --dbpass=localci --fullname="Practice LMS" --shortname="Practice" --adminuser=admin --adminpass="$pass" --adminemail=admin@example.invalid
       - name: Install both public ZIPs as a site administrator
         if: inputs.publiczips && matrix.install == 'fresh'
+        env:
+          RELEASE_METADATA_TOKEN: ${{ github.token }}
         run: |
           set -eu
           pip install --quiet playwright
