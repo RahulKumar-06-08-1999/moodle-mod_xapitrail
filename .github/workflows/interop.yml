@@ -20,11 +20,11 @@ jobs:
         ports: ['5432:5432']
         options: --health-cmd "pg_isready -U moodle" --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: {path: plugin, persist-credentials: false}
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: {repository: moodle/moodle, ref: MOODLE_502_STABLE, path: moodle, persist-credentials: false}
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: {repository: RahulKumar-06-08-1999/moodle-theme_taalfolio, ref: v0.0.1-beta, path: theme, persist-credentials: false}
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
         with:
